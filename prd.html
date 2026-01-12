@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PRD - Static Component/Dynamic Data</title>
+  <meta name="description" content="Product Requirements Document for Static Component/Dynamic Data Design Architecture">
+  <link rel="stylesheet" href="/css/main.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="container">
+      <div class="header-content">
+        <a href="/" class="header-logo">
+          <div class="header-logo-icon">SC</div>
+          <span>Static Component/Dynamic Data</span>
+        </a>
+        <nav class="header-nav">
+          <a href="/">Home</a>
+          <a href="/architecture.html">Architecture</a>
+          <a href="/llm-guide.html">LLM Guide</a>
+          <a href="/prd.html" class="active">PRD</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Page Header -->
+  <section class="section-sm" style="background-color: var(--color-secondary); color: #ffffff;">
+    <div class="container-narrow">
+      <h1 class="mb-sm">Product Requirements Document</h1>
+      <p class="text-muted" style="color: #a3a3a3; font-size: 1.25rem;">
+        Complete specification for building scalable commerce experiences with static components and dynamic data
+      </p>
+    </div>
+  </section>
+
+  <!-- Executive Summary -->
+  <section class="section">
+    <div class="container-narrow">
+      <h2 class="mb-md">Executive Summary</h2>
+      
+      <div class="card">
+        <h3 class="card-title">Problem Statement</h3>
+        <div class="card-content">
+          <p>Modern e-commerce platforms face a critical tension between <strong>performance</strong> (fast load times, offline capability) and <strong>personalization</strong> (AI-driven recommendations, real-time data). Traditional approaches force developers to choose:</p>
+          <ul>
+            <li><strong>Static Sites:</strong> Fast but limited personalization</li>
+            <li><strong>SPAs/SSR:</strong> Dynamic but slow, complex build processes</li>
+          </ul>
+          <p class="mt-md">This architecture solves the problem by <strong>separating static components from dynamic data</strong>, enabling both performance and personalization without compromise.</p>
+        </div>
+      </div>
+
+      <div class="card mt-lg">
+        <h3 class="card-title">Solution Overview</h3>
+        <div class="card-content">
+          <p><strong>Static Component/Dynamic Data Design Architecture</strong> uses:</p>
+          <ul>
+            <li><strong>Webflow Exports:</strong> Pure HTML/CSS components with no build step</li>
+            <li><strong>Alpine.js:</strong> Lightweight reactive data binding (15KB)</li>
+            <li><strong>Cloudflare Workers:</strong> Edge-based API routing and caching</li>
+            <li><strong>Xano + OpenAI:</strong> Real-time AI enrichment middleware</li>
+            <li><strong>Shopify Meta Objects:</strong> UCP-compliant data storage</li>
+            <li><strong>n8n:</strong> Background automation and BigQuery sync</li>
+            <li><strong>GTM/GA4:</strong> Client-side analytics and remarketing</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Core Requirements -->
+  <section class="section" style="background-color: var(--color-accent);">
+    <div class="container">
+      <h2 class="mb-lg text-center">Core Requirements</h2>
+      
+      <div class="grid grid-2">
+        <div class="card">
+          <h4 class="card-title">R1: Static Component Library</h4>
+          <div class="card-content">
+            <p><strong>Requirement:</strong> All UI components must be static HTML/CSS files exported from Webflow with no JavaScript framework dependencies.</p>
+            <p class="mt-md"><strong>Acceptance Criteria:</strong></p>
+            <ul>
+              <li>Components load in < 100ms on 3G connection</li>
+              <li>Zero build step required for deployment</li>
+              <li>Works offline with Service Worker caching</li>
+              <li>Accessible (WCAG 2.1 AA compliant)</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4 class="card-title">R2: Reactive Data Binding</h4>
+          <div class="card-content">
+            <p><strong>Requirement:</strong> Alpine.js provides reactive data binding between static components and dynamic API data without virtual DOM overhead.</p>
+            <p class="mt-md"><strong>Acceptance Criteria:</strong></p>
+            <ul>
+              <li>x-data, x-bind, x-model directives work on all components</li>
+              <li>API responses update UI within 50ms</li>
+              <li>No page reloads required for data updates</li>
+              <li>Total JavaScript bundle < 50KB</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4 class="card-title">R3: Edge-Based API Routing</h4>
+          <div class="card-content">
+            <p><strong>Requirement:</strong> Cloudflare Workers route API requests to Xano middleware with sub-50ms edge latency and automatic failover.</p>
+            <p class="mt-md"><strong>Acceptance Criteria:</strong></p>
+            <ul>
+              <li>P95 latency < 50ms globally</li>
+              <li>99.99% uptime SLA</li>
+              <li>Automatic DDoS protection</li>
+              <li>Rate limiting per IP/user</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4 class="card-title">R4: AI-Powered Enrichment</h4>
+          <div class="card-content">
+            <p><strong>Requirement:</strong> Xano calls OpenAI GPT-4o to enrich customer data with AI segments, LTV predictions, and personalized recommendations.</p>
+            <p class="mt-md"><strong>Acceptance Criteria:</strong></p>
+            <ul>
+              <li>AI inference completes in 200-500ms</li>
+              <li>Structured JSON output enforced</li>
+              <li>Confidence scores > 0.7 for all segments</li>
+              <li>Fallback to rule-based logic if API fails</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4 class="card-title">R5: UCP Compliance</h4>
+          <div class="card-content">
+            <p><strong>Requirement:</strong> Expose Universal Commerce Protocol endpoint at /.well-known/ucp for AI agent discovery of commerce capabilities.</p>
+            <p class="mt-md"><strong>Acceptance Criteria:</strong></p>
+            <ul>
+              <li>JSON schema matches UCP specification</li>
+              <li>All 5 capabilities exposed (Product Discovery, Cart, Identity linking, Checkout, Order)</li>
+              <li>Endpoint responds in < 100ms</li>
+              <li>CORS headers allow AI agent access</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4 class="card-title">R6: Analytics Integration</h4>
+          <div class="card-content">
+            <p><strong>Requirement:</strong> GTM DataLayer captures all user events and forwards to GA4 for analytics, remarketing, and conversion tracking.</p>
+            <p class="mt-md"><strong>Acceptance Criteria:</strong></p>
+            <ul>
+              <li>consent_updated, purchase, page_view, add_to_cart events tracked</li>
+              <li>Custom dimensions for AI segments</li>
+              <li>E-commerce transaction data complete</li>
+              <li>BigQuery export enabled for SQL analysis</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Implementation Roadmap -->
+  <section class="section">
+    <div class="container">
+      <h2 class="mb-lg text-center">Implementation Roadmap</h2>
+      
+      <div class="flow-diagram">
+        <div class="flow-step">
+          <div class="flow-step-number">1</div>
+          <div class="flow-step-content">
+            <h4>Phase 1: Foundation (Week 1-2)</h4>
+            <p>Set up Webflow project, export HTML/CSS components, configure Netlify deployment with custom domain</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">2</div>
+          <div class="flow-step-content">
+            <h4>Phase 2: Data Layer (Week 3-4)</h4>
+            <p>Implement Alpine.js data binding, create Xano API endpoints, configure Cloudflare Workers proxy</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">3</div>
+          <div class="flow-step-content">
+            <h4>Phase 3: AI Integration (Week 5-6)</h4>
+            <p>Connect Xano to OpenAI GPT-4o, build customer segmentation prompts, test structured outputs</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">4</div>
+          <div class="flow-step-content">
+            <h4>Phase 4: Commerce Integration (Week 7-8)</h4>
+            <p>Set up Shopify Meta Objects, implement GraphQL mutations, store AI segments and consent data</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">5</div>
+          <div class="flow-step-content">
+            <h4>Phase 5: Automation (Week 9-10)</h4>
+            <p>Build n8n workflows for BigQuery sync, scheduled reports, abandoned cart recovery</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">6</div>
+          <div class="flow-step-content">
+            <h4>Phase 6: Analytics & UCP (Week 11-12)</h4>
+            <p>Configure GTM/GA4 tracking, create /.well-known/ucp endpoint, test AI agent discovery</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">7</div>
+          <div class="flow-step-content">
+            <h4>Phase 7: Testing & Launch (Week 13-14)</h4>
+            <p>Load testing, security audit, performance optimization, production deployment</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Success Metrics -->
+  <section class="section" style="background-color: var(--color-accent);">
+    <div class="container-narrow">
+      <h2 class="mb-md">Success Metrics</h2>
+      
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Target</th>
+              <th>Measurement Method</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Page Load Time (LCP)</td>
+              <td>< 1.5s</td>
+              <td>Lighthouse CI, Core Web Vitals</td>
+            </tr>
+            <tr>
+              <td>API Response Time (P95)</td>
+              <td>< 500ms</td>
+              <td>Cloudflare Analytics</td>
+            </tr>
+            <tr>
+              <td>AI Inference Time</td>
+              <td>200-500ms</td>
+              <td>Xano function logs</td>
+            </tr>
+            <tr>
+              <td>Uptime</td>
+              <td>> 99.9%</td>
+              <td>UptimeRobot, Pingdom</td>
+            </tr>
+            <tr>
+              <td>Conversion Rate Lift</td>
+              <td>+15%</td>
+              <td>GA4 A/B testing</td>
+            </tr>
+            <tr>
+              <td>AI Segment Accuracy</td>
+              <td>> 85%</td>
+              <td>Manual validation sample</td>
+            </tr>
+            <tr>
+              <td>GTM Event Capture Rate</td>
+              <td>> 98%</td>
+              <td>GA4 event count vs. server logs</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Technical Constraints -->
+  <section class="section">
+    <div class="container-narrow">
+      <h2 class="mb-md">Technical Constraints</h2>
+      
+      <div class="grid grid-2">
+        <div class="card">
+          <h4 class="card-title">Performance Constraints</h4>
+          <div class="card-content">
+            <ul>
+              <li><strong>JavaScript Bundle:</strong> Total < 50KB gzipped</li>
+              <li><strong>CSS Bundle:</strong> Total < 30KB gzipped</li>
+              <li><strong>Image Optimization:</strong> WebP format, lazy loading</li>
+              <li><strong>API Calls:</strong> Max 5 per page load</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4 class="card-title">Security Constraints</h4>
+          <div class="card-content">
+            <ul>
+              <li><strong>Authentication:</strong> JWE tokens with 1-hour expiry</li>
+              <li><strong>Rate Limiting:</strong> 100 req/min per IP</li>
+              <li><strong>CORS:</strong> Whitelist approved domains only</li>
+              <li><strong>PII Handling:</strong> GDPR/CCPA compliant encryption</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4 class="card-title">Scalability Constraints</h4>
+          <div class="card-content">
+            <ul>
+              <li><strong>Shopify API:</strong> 2 req/sec rate limit</li>
+              <li><strong>OpenAI API:</strong> 10,000 req/day tier</li>
+              <li><strong>Cloudflare Workers:</strong> 100k req/day free tier</li>
+              <li><strong>BigQuery:</strong> 1TB query/month free tier</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4 class="card-title">Browser Support</h4>
+          <div class="card-content">
+            <ul>
+              <li><strong>Modern Browsers:</strong> Chrome 90+, Firefox 88+, Safari 14+</li>
+              <li><strong>Service Workers:</strong> Required for offline support</li>
+              <li><strong>ES6 Modules:</strong> No transpilation needed</li>
+              <li><strong>CSS Grid/Flexbox:</strong> Native support required</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Open Questions -->
+  <section class="section" style="background-color: var(--color-accent);">
+    <div class="container-narrow">
+      <h2 class="mb-md">Open Questions & Future Work</h2>
+      
+      <div class="card">
+        <h4 class="card-title">Questions to Resolve</h4>
+        <div class="card-content">
+          <ol>
+            <li><strong>Multi-language Support:</strong> How to handle i18n in static components? Use Alpine.js with JSON translation files?</li>
+            <li><strong>A/B Testing:</strong> Should we use Cloudflare Workers for edge-based A/B tests or rely on GTM Optimize?</li>
+            <li><strong>Real-time Updates:</strong> Do we need WebSocket support for live inventory updates, or is polling sufficient?</li>
+            <li><strong>Mobile App:</strong> Can we reuse the same API layer for a React Native mobile app?</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="card mt-lg">
+        <h4 class="card-title">Future Enhancements</h4>
+        <div class="card-content">
+          <ul>
+            <li><strong>Voice Commerce:</strong> Integrate with Alexa/Google Assistant via UCP endpoint</li>
+            <li><strong>AR Product Visualization:</strong> Add Three.js/A-Frame for 3D product previews</li>
+            <li><strong>Predictive Shipping:</strong> Use AI to predict delivery times based on historical data</li>
+            <li><strong>Dynamic Pricing:</strong> Real-time price optimization based on demand and inventory</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2026 Static Component/Dynamic Data Design Architecture. Built with vanilla HTML/CSS/JS.</p>
+    </div>
+  </footer>
+</body>
+</html>

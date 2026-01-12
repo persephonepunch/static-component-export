@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Architecture - Static Component/Dynamic Data</title>
+  <meta name="description" content="Complete architecture showing Webflow Export → Workers → Xano/AI → n8n → GTM/GA4 → UCP data flow">
+  <link rel="stylesheet" href="/css/main.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="container">
+      <div class="header-content">
+        <a href="/" class="header-logo">
+          <div class="header-logo-icon">SC</div>
+          <span>Static Component/Dynamic Data</span>
+        </a>
+        <nav class="header-nav">
+          <a href="/">Home</a>
+          <a href="/architecture.html" class="active">Architecture</a>
+          <a href="/llm-guide.html">LLM Guide</a>
+          <a href="/prd.html">PRD</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Page Header -->
+  <section class="section-sm" style="background-color: var(--color-secondary); color: #ffffff;">
+    <div class="container-narrow">
+      <h1 class="mb-sm">System Architecture</h1>
+      <p class="text-muted" style="color: #a3a3a3; font-size: 1.25rem;">
+        Complete data flow from Webflow exports through Workers, Xano, n8n, GTM/GA4, and Universal Commerce Protocol
+      </p>
+    </div>
+  </section>
+
+  <!-- Architecture Diagram -->
+  <section class="section">
+    <div class="container">
+      <h2 class="mb-lg">Data Flow Architecture</h2>
+      
+      <div class="card mb-lg">
+        <h3 class="card-title">Deployment Fork: Netlify Primary</h3>
+        <pre style="font-size: 0.75rem; line-height: 1.4;"><code>                      ┌─────────────────────────────────┐
+                      │   CLOUDFLARE REVERSE PROXY      │
+                      │        + CDN + WAF              │
+                      └────────────┬────────────────────┘
+                                   │
+                    ┌──────────────┴──────────────┐
+                    │                             │
+                    ▼                             ▼
+      ┌─────────────────────────┐   ┌─────────────────────────────┐
+      │   XANO MIDDLEWARE       │   │   STATIC ASSET HOSTING      │
+      │   + OpenAI API          │   │                             │
+      └───────┬─────────────────┘   │  ┌───────────────────────┐  │
+              │                     │  │ Netlify (Primary)     │  │
+              │                     │  │ + Edge Functions      │  │
+              │                     │  └───────────────────────┘  │
+              │                     │                             │
+              │                     │  Alternative Deployments:   │
+              │                     │  ┌───────────────────────┐  │
+              │                     │  │ Cloudflare Pages      │  │
+              │                     │  │ GitHub Pages          │  │
+              │                     │  │ Vercel                │  │
+              │                     │  │ Replit Deploy         │  │
+              │                     │  └───────────────────────┘  │
+              │                     └─────────────────────────────┘
+              │
+    ┌─────────┼─────────┐
+    │         │         │
+    ▼         ▼         ▼
+┌─────────┐ ┌────────┐ ┌──────────────────────────┐
+│ Shopify │ │  GTM   │ │    UCP Endpoint          │
+│Metaobjs │ │DataLyr │ │ /.well-known/ucp         │
+│(Customer│ │        │ │                          │
+│  Data   │ │  ┌─────▼──────────────┐            │
+│ Store)  │ │  │  GA4 Events        │            │
+│         │ │  │  - consent_updated │  ┌─────────▼────────────┐
+│         │ │  │  - purchase        │  │  UCP Capabilities    │
+│         │ │  │  - page_view       │  │  - Product Discovery │
+│         │ │  │  - add_to_cart     │  │  - Cart              │
+│         │ │  └────────────────────┘  │  - Identity linking  │
+│         │ │                          │  - Checkout          │
+│         │ │                          │  - Order             │
+└─────────┘ └──────────────────────────┴──────────────────────┘</code></pre>
+      </div>
+
+      <div class="grid grid-2 mb-lg">
+        <div class="card">
+          <h3 class="card-title">Parallel Processing</h3>
+          <div class="card-content">
+            <p>Cloudflare Reverse Proxy forks traffic to two parallel paths:</p>
+            <ul>
+              <li><strong>API Requests</strong> → Xano Middleware for business logic</li>
+              <li><strong>Static Assets</strong> → Netlify (or alternatives) for HTML/CSS/JS</li>
+            </ul>
+            <p class="mt-lg">This separation enables:</p>
+            <ul>
+              <li>Independent scaling of compute vs. static delivery</li>
+              <li>Edge caching for assets, dynamic routing for APIs</li>
+              <li>Deployment flexibility across multiple platforms</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Layered Event Architecture</h3>
+          <div class="card-content">
+            <p>GTM/GA4 and UCP work as complementary layers:</p>
+            <ul>
+              <li><strong>GTM DataLayer</strong> → Client-side tracking for analytics</li>
+              <li><strong>GA4 Events</strong> → Remarketing, conversion optimization</li>
+              <li><strong>UCP Endpoint</strong> → AI agent discovery, autonomous commerce</li>
+            </ul>
+            <p class="mt-lg">Both layers fire simultaneously on user actions, providing redundancy and complete observability.</p>
+          </div>
+        </div>
+      </div>
+
+      <h2 class="mb-lg mt-xl">Technology Stack Detail</h2>
+      
+      <div class="grid grid-3">
+        <div class="card">
+          <h4 class="card-title">Frontend Layer</h4>
+          <div class="card-content">
+            <p><strong>Webflow Export + Alpine.js</strong></p>
+            <ul>
+              <li>Static HTML/CSS components</li>
+              <li>Reactive data binding with x-data, x-bind</li>
+              <li>No build step, instant load</li>
+              <li>Offline-first with Service Worker</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4 class="card-title">Edge Layer</h4>
+          <div class="card-content">
+            <p><strong>Cloudflare Workers</strong></p>
+            <ul>
+              <li>300+ Points of Presence (PoPs)</li>
+              <li>Sub-50ms global latency</li>
+              <li>API proxying and security</li>
+              <li>DDoS protection, WAF rules</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4 class="card-title">Middleware Layer</h4>
+          <div class="card-content">
+            <p><strong>Xano + OpenAI GPT-4o</strong></p>
+            <ul>
+              <li>API orchestration and routing</li>
+              <li>Database triggers and webhooks</li>
+              <li>AI enrichment (200-500ms)</li>
+              <li>JWE token verification</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4 class="card-title">Commerce Layer</h4>
+          <div class="card-content">
+            <p><strong>Shopify Meta Objects</strong></p>
+            <ul>
+              <li>Customer consent storage</li>
+              <li>AI segment classifications</li>
+              <li>GraphQL API (2 req/sec limit)</li>
+              <li>UCP-compliant data structure</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4 class="card-title">Automation Layer</h4>
+          <div class="card-content">
+            <p><strong>n8n Workflows</strong></p>
+            <ul>
+              <li>Visual workflow builder</li>
+              <li>Cron-based scheduling</li>
+              <li>BigQuery data streaming</li>
+              <li>Background task processing</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4 class="card-title">Analytics Layer</h4>
+          <div class="card-content">
+            <p><strong>GTM/GA4 + BigQuery</strong></p>
+            <ul>
+              <li>Client-side event tracking</li>
+              <li>E-commerce transaction data</li>
+              <li>Petabyte-scale SQL warehouse</li>
+              <li>Looker Studio dashboards</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Complete Data Flow Steps -->
+  <section class="section" style="background-color: var(--color-accent);">
+    <div class="container">
+      <h2 class="text-center mb-lg">Complete Data Flow: User Consent Update</h2>
+      
+      <div class="flow-diagram">
+        <div class="flow-step">
+          <div class="flow-step-number">1</div>
+          <div class="flow-step-content">
+            <h4>User Interaction</h4>
+            <p>User updates consent preferences in Webflow-exported HTML form with Alpine.js data binding</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">2</div>
+          <div class="flow-step-content">
+            <h4>Service Worker Intercept</h4>
+            <p>Browser Service Worker intercepts POST request, queues in IndexedDB if offline</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">3</div>
+          <div class="flow-step-content">
+            <h4>Cloudflare Edge Routing</h4>
+            <p>Request hits Cloudflare Worker at edge, applies security policies, routes to Xano</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">4</div>
+          <div class="flow-step-content">
+            <h4>Xano API Processing</h4>
+            <p>Xano middleware validates JWE token, calls OpenAI GPT-4o for user segmentation (200-500ms)</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">5</div>
+          <div class="flow-step-content">
+            <h4>Shopify Meta Object Update</h4>
+            <p>Xano updates Shopify Meta Object via GraphQL with consent preferences and AI segment tags</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">6</div>
+          <div class="flow-step-content">
+            <h4>GTM DataLayer Push</h4>
+            <p>Frontend pushes consent_updated event to GTM DataLayer, fires to GA4 for analytics</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">7</div>
+          <div class="flow-step-content">
+            <h4>n8n Background Sync</h4>
+            <p>Xano webhook triggers n8n workflow, streams consent data to BigQuery within 1-2 seconds</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">8</div>
+          <div class="flow-step-content">
+            <h4>UCP Endpoint Update</h4>
+            <p>/.well-known/ucp JSON updated with latest consent capabilities for AI agent discovery</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Deployment Platforms -->
+  <section class="section">
+    <div class="container">
+      <h2 class="mb-lg">Deployment Platform Comparison</h2>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Platform</th>
+              <th>Build Time</th>
+              <th>Edge Locations</th>
+              <th>Custom Domains</th>
+              <th>Best For</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="background-color: var(--color-accent);">
+              <td><strong>Netlify (Primary)</strong></td>
+              <td>~45s</td>
+              <td>Global CDN</td>
+              <td>Unlimited (paid)</td>
+              <td>Jamstack sites, edge functions, form handling, A/B testing</td>
+            </tr>
+            <tr>
+              <td>Cloudflare Pages</td>
+              <td>~30s</td>
+              <td>300+ PoPs</td>
+              <td>Unlimited (free)</td>
+              <td>Worker integration, ultra-low latency</td>
+            </tr>
+            <tr>
+              <td>GitHub Pages</td>
+              <td>~60s</td>
+              <td>Fastly CDN</td>
+              <td>1 custom domain</td>
+              <td>Open-source projects, documentation</td>
+            </tr>
+            <tr>
+              <td>Vercel</td>
+              <td>~40s</td>
+              <td>Edge Network</td>
+              <td>Unlimited (paid)</td>
+              <td>Next.js applications, serverless functions</td>
+            </tr>
+            <tr>
+              <td>Replit Deploy</td>
+              <td>~20s</td>
+              <td>Regional</td>
+              <td>Custom domains (paid)</td>
+              <td>Rapid prototyping, educational projects</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2026 Static Component/Dynamic Data Design Architecture. Built with vanilla HTML/CSS/JS.</p>
+    </div>
+  </footer>
+</body>
+</html>

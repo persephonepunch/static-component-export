@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Static Component/Dynamic Data Design Architecture</title>
+  <meta name="description" content="Webflow Export → Workers → Xano/AI → n8n → GTM/GA4 → UCP data flow architecture">
+  <link rel="stylesheet" href="/css/main.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="container">
+      <div class="header-content">
+        <a href="/" class="header-logo">
+          <div class="header-logo-icon">SC</div>
+          <span>Static Component/Dynamic Data</span>
+        </a>
+        <nav class="header-nav">
+          <a href="/" class="active">Home</a>
+          <a href="/architecture.html">Architecture</a>
+          <a href="/llm-guide.html">LLM Guide</a>
+          <a href="/prd.html">PRD</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container">
+      <h1 class="hero-title">Static Component/<br>Dynamic Data Design Architecture</h1>
+      <p class="hero-subtitle">
+        Build scalable commerce experiences with Webflow exports, vanilla CSS/HTML/JS, and dynamic data through Workers, Xano, n8n, and Universal Commerce Protocol
+      </p>
+      <div class="hero-cta">
+        <a href="/architecture.html" class="btn btn-primary">View Architecture</a>
+        <a href="/llm-guide.html" class="btn btn-secondary">LLM Integration</a>
+        <a href="/prd.html" class="btn btn-secondary">Read PRD</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Core Principles -->
+  <section class="section">
+    <div class="container">
+      <h2 class="text-center mb-lg">Core Principles</h2>
+      <div class="grid grid-3">
+        <div class="card">
+          <h3 class="card-title">Static Components</h3>
+          <div class="card-content">
+            <p>Webflow exports pure HTML/CSS components with no build step. Components are static files that load instantly and work offline.</p>
+            <ul>
+              <li>Zero JavaScript frameworks</li>
+              <li>Vanilla CSS styling</li>
+              <li>File-based architecture</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Dynamic Data</h3>
+          <div class="card-content">
+            <p>Alpine.js connects static components to live data through Cloudflare Workers, Xano middleware, and Shopify Meta Objects.</p>
+            <ul>
+              <li>Real-time API binding</li>
+              <li>AI-powered enrichment</li>
+              <li>Background sync queues</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">UCP Integration</h3>
+          <div class="card-content">
+            <p>Universal Commerce Protocol exposes standardized capabilities for AI agent discovery and autonomous commerce operations.</p>
+            <ul>
+              <li>Product Discovery</li>
+              <li>Cart & Checkout</li>
+              <li>Identity linking</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Data Flow Overview -->
+  <section class="section" style="background-color: var(--color-accent);">
+    <div class="container">
+      <h2 class="text-center mb-lg">Data Flow Overview</h2>
+      <div class="flow-diagram">
+        <div class="flow-step">
+          <div class="flow-step-number">1</div>
+          <div class="flow-step-content">
+            <h4>Webflow Export</h4>
+            <p>Static HTML/CSS components with Alpine.js data binding attributes</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">2</div>
+          <div class="flow-step-content">
+            <h4>Cloudflare Workers</h4>
+            <p>Edge-based routing, caching, and API proxying with sub-50ms latency</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">3</div>
+          <div class="flow-step-content">
+            <h4>Xano Middleware + AI</h4>
+            <p>API orchestration with OpenAI GPT-4o for real-time enrichment (200-500ms)</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">4</div>
+          <div class="flow-step-content">
+            <h4>Shopify Meta Objects</h4>
+            <p>Persistent data storage for customer preferences, consent, and AI segments</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">5</div>
+          <div class="flow-step-content">
+            <h4>n8n Automation</h4>
+            <p>Background workflows, scheduled tasks, and BigQuery data streaming</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">6</div>
+          <div class="flow-step-content">
+            <h4>GTM/GA4 Events</h4>
+            <p>Client-side tracking for analytics, remarketing, and conversion optimization</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">7</div>
+          <div class="flow-step-content">
+            <h4>UCP Endpoint</h4>
+            <p>/.well-known/ucp exposes commerce capabilities for AI agent discovery</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Technology Stack -->
+  <section class="section">
+    <div class="container">
+      <h2 class="text-center mb-lg">Technology Stack</h2>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Layer</th>
+              <th>Technology</th>
+              <th>Purpose</th>
+              <th>Key Features</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Frontend</td>
+              <td>Webflow Export + Alpine.js</td>
+              <td>Static components with reactive data binding</td>
+              <td>No build step, instant load, offline-first</td>
+            </tr>
+            <tr>
+              <td>Edge</td>
+              <td>Cloudflare Workers</td>
+              <td>API proxy and edge compute</td>
+              <td>300+ PoPs, sub-50ms latency, DDoS protection</td>
+            </tr>
+            <tr>
+              <td>Middleware</td>
+              <td>Xano + OpenAI</td>
+              <td>API orchestration and AI enrichment</td>
+              <td>Database triggers, webhooks, GPT-4o integration</td>
+            </tr>
+            <tr>
+              <td>Commerce</td>
+              <td>Shopify Meta Objects</td>
+              <td>Customer data and consent storage</td>
+              <td>GraphQL API, UCP compliance, JWE tokens</td>
+            </tr>
+            <tr>
+              <td>Automation</td>
+              <td>n8n</td>
+              <td>Workflows and background tasks</td>
+              <td>Visual workflows, cron scheduling, BigQuery sync</td>
+            </tr>
+            <tr>
+              <td>Analytics</td>
+              <td>GTM/GA4 + BigQuery</td>
+              <td>Event tracking and data warehouse</td>
+              <td>Client-side events, SQL interface, Looker Studio</td>
+            </tr>
+            <tr>
+              <td>Deployment</td>
+              <td>Netlify</td>
+              <td>Static hosting with edge functions</td>
+              <td>Instant rollbacks, custom domains, form handling</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2026 Static Component/Dynamic Data Design Architecture. Built with vanilla HTML/CSS/JS.</p>
+    </div>
+  </footer>
+</body>
+</html>

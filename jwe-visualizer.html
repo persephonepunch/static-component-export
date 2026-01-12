@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JWE Token Visualizer | Service Worker Consent Management</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+  
+  <!-- Styles -->
+  <link rel="stylesheet" href="/jwe-visualizer.css">
+</head>
+<body>
+  
+  <div class="visualizer" x-data="jweVisualizer()" x-cloak>
+    <!-- Header -->
+    <header class="visualizer__header">
+      <h1 class="visualizer__title">JWE Token Visualizer</h1>
+      <p class="visualizer__subtitle">Interactive tool to break down and understand JSON Web Encryption</p>
+      <nav class="visualizer__nav">
+        <a href="/" class="visualizer__nav-link">← Home</a>
+        <a href="/vanilla-guide.html" class="visualizer__nav-link">Vanilla Guide</a>
+        <a href="/docs" class="visualizer__nav-link">Full Documentation</a>
+      </nav>
+    </header>
+    
+    <!-- Info Box -->
+    <div class="info-box">
+      <h3 class="info-box__title">What is JWE?</h3>
+      <p class="info-box__text">
+        JSON Web Encryption (JWE) is a standard for encrypting data in a compact, URL-safe format. Unlike JWT (which only signs data), JWE encrypts the payload so it cannot be read without the decryption key. This makes it ideal for storing sensitive user data like consent history, email addresses, and session information.
+      </p>
+    </div>
+    
+    <!-- Input Section -->
+    <section class="visualizer__input">
+      <label class="visualizer__input-label">Paste a JWE Token (or use sample)</label>
+      <textarea 
+        class="visualizer__textarea" 
+        x-model="tokenInput"
+        placeholder="eyJhbGciOiJSU0EtT0FFUC0yNTYiLCJlbmMiOiJBMjU2R0NNIn0.OKOawDo13gRp2ojaHV7LFpZcgV7T6DVZKTyKOMTYUmKoTCVJRgckCLcUJffXimaRgksxLI6bQyxzxEqw8KwZO4h8P0pX1MqknE1wEWRaBdRUNl6udnn7LE1fF0se0rTGLAMXAxn9UD2oOnNNXEyeD8xGwfNihCijCXMWE1DRR8R2kqTHXqb6Reuq36F6mAq2qp6Qcqnl1AXPTXvwJfRn3T0JnRoWrv8jxkUElYjqtMvnYnS6HYEm3pWnhNoEFydgTvLLrUA7uR0xtSHxlM3NxzBsvBbnHPHUwpN0bUGvI3uEepseR5FasBxMAoEKW4DdPA.48V1_ALb6US04U3b.5eym8TW_c8SuK0ltJ3rpYIzOeDQz7TALvtu6UG9oMo4vpzs9tRrpedWVOkMU_u5p3cN_3hoKIbVJEAMmrude6MZrPtJ3NAac3Z2doa6z-MJtT0eAMT9zN8gB1_BFwC8.XFBoMYUZodetZdvTiFvSkQ"
+      ></textarea>
+      <button class="visualizer__button" @click="parseToken()">Parse Token</button>
+      <button class="visualizer__button visualizer__button--secondary" @click="loadSample()">Load Sample Token</button>
+    </section>
+    
+    <!-- Token Breakdown -->
+    <section class="token-breakdown" x-show="parsed" x-transition>
+      <h2 class="token-breakdown__title">Token Structure Breakdown</h2>
+      
+      <div class="token-breakdown__parts">
+        <!-- Header -->
+        <div class="token-part token-part--header fade-in">
+          <div class="token-part__header">
+            <span class="token-part__name">1. JOSE Header</span>
+            <span class="token-part__badge">Part 1 of 5</span>
+          </div>
+          <p class="token-part__description">
+            Specifies the encryption algorithm (RSA-OAEP-256) and content encryption method (A256GCM). This tells the recipient how to decrypt the token.
+          </p>
+          <div class="token-part__value" x-text="parts.header"></div>
+        </div>
+        
+        <!-- Encrypted Key -->
+        <div class="token-part token-part--key fade-in">
+          <div class="token-part__header">
+            <span class="token-part__name">2. Encrypted Key (CEK)</span>
+            <span class="token-part__badge">Part 2 of 5</span>
+          </div>
+          <p class="token-part__description">
+            The Content Encryption Key (CEK) encrypted with the recipient's public key using RSA-OAEP. Only the holder of the private key can decrypt this.
+          </p>
+          <div class="token-part__value" x-text="parts.encryptedKey"></div>
+        </div>
+        
+        <!-- Initialization Vector -->
+        <div class="token-part token-part--iv fade-in">
+          <div class="token-part__header">
+            <span class="token-part__name">3. Initialization Vector (IV)</span>
+            <span class="token-part__badge">Part 3 of 5</span>
+          </div>
+          <p class="token-part__description">
+            Random value used to ensure the same plaintext encrypts to different ciphertext each time. Prevents pattern analysis attacks.
+          </p>
+          <div class="token-part__value" x-text="parts.iv"></div>
+        </div>
+        
+        <!-- Ciphertext -->
+        <div class="token-part token-part--ciphertext fade-in">
+          <div class="token-part__header">
+            <span class="token-part__name">4. Ciphertext (Encrypted Payload)</span>
+            <span class="token-part__badge">Part 4 of 5</span>
+          </div>
+          <p class="token-part__description">
+            The actual encrypted data (user ID, consent preferences, session info). Cannot be read without decrypting with the CEK.
+          </p>
+          <div class="token-part__value" x-text="parts.ciphertext"></div>
+        </div>
+        
+        <!-- Authentication Tag -->
+        <div class="token-part token-part--tag fade-in">
+          <div class="token-part__header">
+            <span class="token-part__name">5. Authentication Tag</span>
+            <span class="token-part__badge">Part 5 of 5</span>
+          </div>
+          <p class="token-part__description">
+            Cryptographic signature that ensures the ciphertext hasn't been tampered with. Provides integrity and authenticity.
+          </p>
+          <div class="token-part__value" x-text="parts.authTag"></div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- Encryption/Decryption Demo -->
+    <section class="encryption-demo">
+      <h2 class="encryption-demo__title">Encryption & Decryption Flow</h2>
+      
+      <div class="encryption-demo__grid">
+        <!-- Original Payload -->
+        <div class="encryption-demo__panel">
+          <h3 class="encryption-demo__panel-title">
+            <span class="encryption-demo__icon">🔓</span>
+            Original Payload (Plaintext)
+          </h3>
+          <div class="encryption-demo__content" x-text="demoPayload"></div>
+        </div>
+        
+        <!-- Encrypted Token -->
+        <div class="encryption-demo__panel">
+          <h3 class="encryption-demo__panel-title">
+            <span class="encryption-demo__icon">🔒</span>
+            Encrypted JWE Token
+          </h3>
+          <div class="encryption-demo__content" :class="{ 'processing': encrypting }" x-text="encryptedToken"></div>
+        </div>
+      </div>
+      
+      <div class="encryption-demo__arrow">↓</div>
+      
+      <div class="encryption-demo__grid">
+        <!-- Decryption Process -->
+        <div class="encryption-demo__panel">
+          <h3 class="encryption-demo__panel-title">
+            <span class="encryption-demo__icon">🔑</span>
+            Decryption with Private Key
+          </h3>
+          <div class="encryption-demo__content">
+            1. Decrypt CEK with RSA private key<br>
+            2. Use CEK to decrypt ciphertext with AES-GCM<br>
+            3. Verify authentication tag<br>
+            4. Return original payload
+          </div>
+        </div>
+        
+        <!-- Decrypted Payload -->
+        <div class="encryption-demo__panel">
+          <h3 class="encryption-demo__panel-title">
+            <span class="encryption-demo__icon">✅</span>
+            Decrypted Payload
+          </h3>
+          <div class="encryption-demo__content" :class="{ 'processing': decrypting }" x-text="decryptedPayload"></div>
+        </div>
+      </div>
+      
+      <button class="visualizer__button" @click="simulateEncryption()" style="margin-top: 1.5rem;">
+        Simulate Encryption/Decryption
+      </button>
+    </section>
+    
+    <!-- Comparison Table -->
+    <section class="encryption-demo">
+      <h2 class="encryption-demo__title">JWT vs JWE Comparison</h2>
+      
+      <table style="width: 100%; border-collapse: collapse; color: var(--color-grey-300);">
+        <thead>
+          <tr style="background-color: var(--color-grey-700); border-bottom: 2px solid var(--color-primary);">
+            <th style="padding: 1rem; text-align: left; font-weight: 700; color: var(--color-white);">Aspect</th>
+            <th style="padding: 1rem; text-align: left; font-weight: 700; color: var(--color-white);">JWT (Signed)</th>
+            <th style="padding: 1rem; text-align: left; font-weight: 700; color: var(--color-white);">JWE (Encrypted)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom: 1px solid var(--color-grey-700);">
+            <td style="padding: 1rem; font-weight: 600;">Payload Visibility</td>
+            <td style="padding: 1rem;">Base64 encoded (readable)</td>
+            <td style="padding: 1rem; color: #10b981;">Encrypted (unreadable)</td>
+          </tr>
+          <tr style="border-bottom: 1px solid var(--color-grey-700);">
+            <td style="padding: 1rem; font-weight: 600;">Security</td>
+            <td style="padding: 1rem;">Signature verification only</td>
+            <td style="padding: 1rem; color: #10b981;">Encryption + verification</td>
+          </tr>
+          <tr style="border-bottom: 1px solid var(--color-grey-700);">
+            <td style="padding: 1rem; font-weight: 600;">PII Protection</td>
+            <td style="padding: 1rem; color: #dc2626;">Vulnerable if intercepted</td>
+            <td style="padding: 1rem; color: #10b981;">Protected even if intercepted</td>
+          </tr>
+          <tr style="border-bottom: 1px solid var(--color-grey-700);">
+            <td style="padding: 1rem; font-weight: 600;">Storage Safety</td>
+            <td style="padding: 1rem; color: #dc2626;">Risk if IndexedDB compromised</td>
+            <td style="padding: 1rem; color: #10b981;">Safe even if storage accessed</td>
+          </tr>
+          <tr>
+            <td style="padding: 1rem; font-weight: 600;">Use Case</td>
+            <td style="padding: 1rem;">Public data, authentication</td>
+            <td style="padding: 1rem; color: #10b981;">Sensitive data, consent history</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+  
+  <!-- Alpine.js -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  
+  <!-- Application Script -->
+  <script>
+    document.addEventListener('alpine:init', () => {
+      Alpine.data('jweVisualizer', () => ({
+        tokenInput: '',
+        parsed: false,
+        parts: {
+          header: '',
+          encryptedKey: '',
+          iv: '',
+          ciphertext: '',
+          authTag: ''
+        },
+        demoPayload: JSON.stringify({
+          user_id: 'user_12345',
+          consent_given: true,
+          marketing: true,
+          analytics: true,
+          timestamp: '2026-01-11T10:00:00Z',
+          exp: '2026-01-18T10:00:00Z'
+        }, null, 2),
+        encryptedToken: 'Click "Simulate Encryption/Decryption" to see the process',
+        decryptedPayload: 'Awaiting decryption...',
+        encrypting: false,
+        decrypting: false,
+        
+        parseToken() {
+          if (!this.tokenInput || this.tokenInput.trim() === '') {
+            alert('Please paste a JWE token or click "Load Sample Token"');
+            return;
+          }
+          
+          // Split token by periods
+          const tokenParts = this.tokenInput.trim().split('.');
+          
+          if (tokenParts.length !== 5) {
+            alert('Invalid JWE token format. Expected 5 parts separated by periods.');
+            return;
+          }
+          
+          this.parts.header = tokenParts[0];
+          this.parts.encryptedKey = tokenParts[1];
+          this.parts.iv = tokenParts[2];
+          this.parts.ciphertext = tokenParts[3];
+          this.parts.authTag = tokenParts[4];
+          
+          this.parsed = true;
+          
+          // Scroll to breakdown
+          setTimeout(() => {
+            document.querySelector('.token-breakdown').scrollIntoView({ 
+              behavior: 'smooth',
+              block: 'start'
+            });
+          }, 100);
+        },
+        
+        loadSample() {
+          this.tokenInput = 'eyJhbGciOiJSU0EtT0FFUC0yNTYiLCJlbmMiOiJBMjU2R0NNIn0.OKOawDo13gRp2ojaHV7LFpZcgV7T6DVZKTyKOMTYUmKoTCVJRgckCLcUJffXimaRgksxLI6bQyxzxEqw8KwZO4h8P0pX1MqknE1wEWRaBdRUNl6udnn7LE1fF0se0rTGLAMXAxn9UD2oOnNNXEyeD8xGwfNihCijCXMWE1DRR8R2kqTHXqb6Reuq36F6mAq2qp6Qcqnl1AXPTXvwJfRn3T0JnRoWrv8jxkUElYjqtMvnYnS6HYEm3pWnhNoEFydgTvLLrUA7uR0xtSHxlM3NxzBsvBbnHPHUwpN0bUGvI3uEepseR5FasBxMAoEKW4DdPA.48V1_ALb6US04U3b.5eym8TW_c8SuK0ltJ3rpYIzOeDQz7TALvtu6UG9oMo4vpzs9tRrpedWVOkMU_u5p3cN_3hoKIbVJEAMmrude6MZrPtJ3NAac3Z2doa6z-MJtT0eAMT9zN8gB1_BFwC8.XFBoMYUZodetZdvTiFvSkQ';
+          this.parseToken();
+        },
+        
+        async simulateEncryption() {
+          // Reset
+          this.encryptedToken = 'Encrypting...';
+          this.decryptedPayload = 'Awaiting decryption...';
+          this.encrypting = true;
+          this.decrypting = false;
+          
+          // Simulate encryption delay
+          await new Promise(resolve => setTimeout(resolve, 1500));
+          
+          this.encryptedToken = 'eyJhbGciOiJSU0EtT0FFUC0yNTYiLCJlbmMiOiJBMjU2R0NNIn0.OKOawDo13gRp2ojaHV7LFpZcgV7T6DVZKTyKOMTYUmKoTCVJRgckCLcUJffXimaRgksxLI6bQyxzxEqw8KwZO4h8P0pX1MqknE1wEWRaBdRUNl6udnn7LE1fF0se0rTGLAMXAxn9UD2oOnNNXEyeD8xGwfNihCijCXMWE1DRR8R2kqTHXqb6Reuq36F6mAq2qp6Qcqnl1AXPTXvwJfRn3T0JnRoWrv8jxkUElYjqtMvnYnS6HYEm3pWnhNoEFydgTvLLrUA7uR0xtSHxlM3NxzBsvBbnHPHUwpN0bUGvI3uEepseR5FasBxMAoEKW4DdPA.48V1_ALb6US04U3b.5eym8TW_c8SuK0ltJ3rpYIzOeDQz7TALvtu6UG9oMo4vpzs9tRrpedWVOkMU_u5p3cN_3hoKIbVJEAMmrude6MZrPtJ3NAac3Z2doa6z-MJtT0eAMT9zN8gB1_BFwC8.XFBoMYUZodetZdvTiFvSkQ';
+          this.encrypting = false;
+          this.decrypting = true;
+          
+          // Simulate decryption delay
+          await new Promise(resolve => setTimeout(resolve, 1500));
+          
+          this.decryptedPayload = this.demoPayload;
+          this.decrypting = false;
+        }
+      }));
+    });
+  </script>
+</body>
+</html>

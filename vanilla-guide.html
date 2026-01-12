@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vanilla Implementation Guide | Service Worker Consent Management</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+  
+  <!-- Styles -->
+  <link rel="stylesheet" href="/vanilla-guide.css">
+  
+  <!-- Prism.js for Syntax Highlighting -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+  
+  <div class="guide" x-data="guideApp()" x-cloak>
+    <!-- Header -->
+    <header class="guide__header">
+      <div class="guide__header-container">
+        <a href="/" class="guide__logo">
+          <div class="guide__logo-icon">SW</div>
+          <span class="guide__logo-text">Vanilla Implementation Guide</span>
+        </a>
+        
+        <nav class="guide__nav">
+          <a href="/" class="guide__nav-link">Home</a>
+          <a href="/architecture" class="guide__nav-link">Architecture</a>
+          <a href="/docs" class="guide__nav-link">Full Guide</a>
+          <a href="/demo" class="guide__nav-link">Live Demo</a>
+        </nav>
+      </div>
+    </header>
+    
+    <!-- Main Layout -->
+    <div class="guide__layout">
+      <!-- Sidebar -->
+      <aside class="guide__sidebar">
+        <h3 class="guide__sidebar-title">Table of Contents</h3>
+        <ul class="guide__toc">
+          <template x-for="section in sections" :key="section.id">
+            <li class="guide__toc-item">
+              <a 
+                :href="'#' + section.id" 
+                class="guide__toc-link"
+                :class="{ 'guide__toc-link--active': activeSection === section.id }"
+                x-text="section.title"
+                @click.prevent="scrollToSection(section.id)"
+              ></a>
+            </li>
+          </template>
+        </ul>
+      </aside>
+      
+      <!-- Content -->
+      <main class="guide__content" id="guideContent">
+        <!-- Content will be loaded here -->
+      </main>
+    </div>
+  </div>
+  
+  <!-- Alpine.js -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  
+  <!-- Prism.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-css.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+  
+  <!-- Marked.js for Markdown Parsing -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  
+  <!-- Application Script -->
+  <script>
+    document.addEventListener('alpine:init', () => {
+      Alpine.data('guideApp', () => ({
+        sections: [],
+        activeSection: '',
+        markdownContent: '',
+        
+        async init() {
+          // Fetch markdown content
+          const response = await fetch('/vanilla_guide.md');
+          this.markdownContent = await response.text();
+          
+          // Parse sections from markdown
+          this.sections = this.parseSections(this.markdownContent);
+          
+          // Render markdown to HTML
+          this.renderMarkdown();
+          
+          // Set up intersection observer for active section tracking
+          this.setupIntersectionObserver();
+          
+          // Add copy buttons to code blocks
+          this.addCopyButtons();
+        },
+        
+        parseSections(markdown) {
+          const lines = markdown.split('\n');
+          const sections = [];
+          
+          for (const line of lines) {
+            // Match h2 headers (##)
+            const match = line.match(/^##\s+(.+)$/);
+            if (match) {
+              const title = match[1];
+              const id = title.toLowerCase()
+                .replace(/[^a-z0-9\s-]/g, '')
+                .replace(/\s+/g, '-');
+              sections.push({ id, title });
+            }
+          }
+          
+          return sections;
+        },
+        
+        renderMarkdown() {
+          const contentEl = document.getElementById('guideContent');
+          
+          // Configure marked options
+          marked.setOptions({
+            highlight: function(code, lang) {
+              if (Prism.languages[lang]) {
+                return Prism.highlight(code, Prism.languages[lang], lang);
+              }
+              return code;
+            },
+            breaks: true,
+            gfm: true
+          });
+          
+          // Convert markdown to HTML
+          let html = marked.parse(this.markdownContent);
+          
+          // Add IDs to h2 elements
+          html = html.replace(/<h2>(.*?)<\/h2>/g, (match, title) => {
+            const id = title.toLowerCase()
+              .replace(/[^a-z0-9\s-]/g, '')
+              .replace(/\s+/g, '-');
+            return `<h2 id="${id}">${title}</h2>`;
+          });
+          
+          contentEl.innerHTML = html;
+          
+          // Re-highlight code blocks
+          Prism.highlightAllUnder(contentEl);
+        },
+        
+        setupIntersectionObserver() {
+          const options = {
+            root: null,
+            rootMargin: '-100px 0px -80% 0px',
+            threshold: 0
+          };
+          
+          const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+              if (entry.isIntersecting) {
+                this.activeSection = entry.target.id;
+              }
+            });
+          }, options);
+          
+          // Observe all h2 elements
+          setTimeout(() => {
+            document.querySelectorAll('#guideContent h2').forEach(h2 => {
+              observer.observe(h2);
+            });
+          }, 100);
+        },
+        
+        scrollToSection(id) {
+          const element = document.getElementById(id);
+          if (element) {
+            const offset = 100;
+            const elementPosition = element.getBoundingClientRect().top;
+            const offsetPosition = elementPosition + window.pageYOffset - offset;
+            
+            window.scrollTo({
+              top: offsetPosition,
+              behavior: 'smooth'
+            });
+            
+            this.activeSection = id;
+          }
+        },
+        
+        addCopyButtons() {
+          setTimeout(() => {
+            const codeBlocks = document.querySelectorAll('#guideContent pre');
+            
+            codeBlocks.forEach(pre => {
+              // Wrap in container
+              const wrapper = document.createElement('div');
+              wrapper.className = 'code-block';
+              pre.parentNode.insertBefore(wrapper, pre);
+              wrapper.appendChild(pre);
+              
+              // Create copy button
+              const button = document.createElement('button');
+              button.className = 'code-block__copy';
+              button.textContent = 'Copy';
+              button.onclick = () => this.copyCode(button, pre);
+              wrapper.appendChild(button);
+            });
+          }, 200);
+        },
+        
+        async copyCode(button, pre) {
+          const code = pre.querySelector('code').textContent;
+          
+          try {
+            await navigator.clipboard.writeText(code);
+            button.textContent = 'Copied!';
+            button.classList.add('code-block__copy--copied');
+            
+            setTimeout(() => {
+              button.textContent = 'Copy';
+              button.classList.remove('code-block__copy--copied');
+            }, 2000);
+          } catch (err) {
+            console.error('Failed to copy:', err);
+            button.textContent = 'Failed';
+          }
+        }
+      }));
+    });
+  </script>
+</body>
+</html>

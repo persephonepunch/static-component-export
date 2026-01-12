@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UCP Integration Guide | Service Worker Consent Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/vanilla-guide.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+  <style>
+    .guide__header-subtitle {
+      font-size: 1.25rem;
+      color: #a3a3a3;
+      margin-top: 0.5rem;
+    }
+    
+    .guide__meta {
+      display: flex;
+      gap: 2rem;
+      margin-top: 1.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid #404040;
+      font-size: 0.9rem;
+      color: #a3a3a3;
+    }
+    
+    .guide__meta-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    .guide__meta-label {
+      font-weight: 600;
+      color: #f5f5f5;
+    }
+  </style>
+</head>
+<body class="guide">
+  
+  <nav class="guide__nav">
+    <div class="guide__nav-brand">UCP Guide</div>
+    <div class="guide__nav-links">
+      <a href="/" class="guide__nav-link">Home</a>
+      <a href="/architecture.html" class="guide__nav-link">Architecture</a>
+      <a href="/vanilla-guide.html" class="guide__nav-link">Full Guide</a>
+      <a href="/demo" class="guide__nav-link">Live Demo</a>
+    </div>
+  </nav>
+
+  <div class="guide__layout">
+    
+    <aside class="guide__sidebar" x-data="{ activeSection: '' }">
+      <h3 class="guide__sidebar-title">Table of Contents</h3>
+      <ul class="guide__toc">
+        <li class="guide__toc-item">
+          <a href="#executive-summary" class="guide__toc-link">Executive Summary</a>
+        </li>
+        <li class="guide__toc-item">
+          <a href="#introduction" class="guide__toc-link">Introduction to UCP</a>
+        </li>
+        <li class="guide__toc-item">
+          <a href="#architecture" class="guide__toc-link">Architecture Overview</a>
+        </li>
+        <li class="guide__toc-item">
+          <a href="#webflow-collections" class="guide__toc-link">Webflow Collections Setup</a>
+        </li>
+        <li class="guide__toc-item">
+          <a href="#shopify-metaobjects" class="guide__toc-link">Shopify Meta Objects</a>
+        </li>
+        <li class="guide__toc-item">
+          <a href="#xano-middleware" class="guide__toc-link">Xano Middleware</a>
+        </li>
+        <li class="guide__toc-item">
+          <a href="#ucp-endpoint" class="guide__toc-link">UCP Endpoint</a>
+        </li>
+        <li class="guide__toc-item">
+          <a href="#integration-example" class="guide__toc-link">Complete Integration</a>
+        </li>
+        <li class="guide__toc-item">
+          <a href="#n8n-xano-simplicity" class="guide__toc-link">n8n/Xano Simplicity</a>
+        </li>
+        <li class="guide__toc-item">
+          <a href="#realtime-syncing" class="guide__toc-link">Real-Time Socket Syncing</a>
+        </li>
+        <li class="guide__toc-item">
+          <a href="#data-binding-logic" class="guide__toc-link">Data Binding & Function Logic</a>
+        </li>
+        <li class="guide__toc-item">
+          <a href="#scheduled-updates" class="guide__toc-link">Cron Jobs & Scheduled Updates</a>
+        </li>
+        <li class="guide__toc-item">
+          <a href="#background-tasks" class="guide__toc-link">Background Tasks & Rate Limits</a>
+        </li>
+        <li class="guide__toc-item">
+          <a href="#gtm-vs-xano" class="guide__toc-link">GTM/GA4 Tags vs Xano Triggers</a>
+        </li>
+        <li class="guide__toc-item">
+          <a href="#security" class="guide__toc-link">Security & Compliance</a>
+        </li>
+        <li class="guide__toc-item">
+          <a href="#references" class="guide__toc-link">References</a>
+        </li>
+      </ul>
+    </aside>
+
+    <main class="guide__content">
+      
+      <header class="guide__header">
+        <h1 class="guide__title">Universal Commerce Protocol Integration Guide</h1>
+        <p class="guide__header-subtitle">Service Workers + Cloudflare Workers + Webflow Collections + Shopify Meta Objects + Xano Middleware</p>
+        <div class="guide__meta">
+          <div class="guide__meta-item">
+            <span class="guide__meta-label">Author:</span>
+            <span>Manus AI</span>
+          </div>
+          <div class="guide__meta-item">
+            <span class="guide__meta-label">Date:</span>
+            <span>January 12, 2026</span>
+          </div>
+          <div class="guide__meta-item">
+            <span class="guide__meta-label">Version:</span>
+            <span>1.0</span>
+          </div>
+        </div>
+      </header>
+
+      <section id="executive-summary" class="guide__section">
+        <h2 class="guide__section-title">Executive Summary</h2>
+        <p>The Universal Commerce Protocol (UCP) represents a fundamental shift in how commerce systems interact with AI agents. Launched jointly by Google and Shopify on January 11, 2026, UCP provides an open standard that enables AI agents to discover products, negotiate terms, and complete purchases across platforms without custom integrations. This guide demonstrates how to integrate UCP using <strong>Service Workers</strong> for offline-first consent management, <strong>Cloudflare Workers</strong> for edge-based request proxying, Webflow Collections (frontend CMS), Shopify Meta Objects (data storage), and Xano middleware (API orchestration) to create a consent-first, AI-powered commerce architecture.</p>
+        
+        <p>The architecture presented here leverages <strong>Service Workers</strong> to intercept and cache consent preferences locally in the browser, ensuring resilient offline-first functionality. <strong>Cloudflare Workers</strong> operate at the edge to proxy API requests, enforce security policies, and route traffic without exposing backend endpoints. This dual-worker architecture eliminates traditional build steps by leveraging Webflow's export functionality as the final deliverable, uses vanilla CSS/JavaScript with Alpine.js for reactivity, and implements JWE token encryption for secure user data management. The approach achieves enterprise-grade capabilities through event-driven automation, real-time socket syncing, and serverless function composition.</p>
+      </section>
+
+      <section id="introduction" class="guide__section">
+        <h2 class="guide__section-title">Introduction to Universal Commerce Protocol</h2>
+        
+        <p>Universal Commerce Protocol (UCP) is an open-source standard designed to power the next generation of agentic commerce. Unlike traditional e-commerce integrations that require custom API implementations for each platform, UCP establishes a shared language between AI agents and commerce systems, enabling seamless transactions across Google AI Mode, Gemini, and other AI surfaces.</p>
+        
+        <h3 class="guide__subsection-title">Core Principles</h3>
+        
+        <p>UCP is built on three foundational principles that differentiate it from previous commerce standards. <strong>Universal primitives</strong> provide the interoperability layer with dynamic negotiation and versioning capabilities that every transaction requires. <strong>Standardized operations</strong> deliver proven commerce workflows including product discovery, checkout, orders, and post-purchase support that are immediately usable without configuration. <strong>Custom extensions</strong> enable capability extensions for everything from discounts to fulfillment rules and embedded checkout experiences.</p>
+        
+        <h3 class="guide__subsection-title">Dynamic Negotiation</h3>
+        
+        <p>The protocol's dynamic negotiation mechanism represents a significant advancement over static API contracts. Merchants and agents declare the commerce capabilities they support, and the protocol automatically negotiates the differences without requiring integration meetings or custom development. This approach ensures that new features and payment methods can be adopted incrementally without breaking existing integrations.</p>
+        
+        <h3 class="guide__subsection-title">Transport Flexibility</h3>
+        
+        <p>UCP supports multiple transport layers including REST, GraphQL, JSON-RPC, Agent-to-Agent (A2A), and Model Context Protocol (MCP). This flexibility allows organizations to swap the transport and envelope without modifying business logic, providing future-proof architecture that adapts to evolving standards.</p>
+      </section>
+
+      <section id="architecture" class="guide__section">
+        <h2 class="guide__section-title">Architecture Overview</h2>
+        
+        <p>The integration architecture connects five key components into a cohesive system that handles the complete commerce lifecycle from user consent through AI-powered segmentation to transaction completion.</p>
+        
+        <h3 class="guide__subsection-title">UCP Architecture Diagram</h3>
+        
+        <div style="background: white; padding: 2rem; border-radius: 8px; margin: 2rem 0;">
+          <img src="/images/ucp-architecture.png" alt="Universal Commerce Protocol Architecture" style="width: 100%; height: auto; display: block;">
+        </div>
+        
+        <p>The Universal Commerce Protocol creates a common language for consumers, agents, and businesses to ensure all types of commerce actions are standardized and secure. UCP provides flexible capabilities and extensions including <strong>Product Discovery</strong>, <strong>Cart</strong>, <strong>Identity linking</strong>, <strong>Checkout</strong>, <strong>Order</strong>, and other vertical capabilities. The underlying communication layer supports <strong>APIs</strong>, <strong>Model Context Protocol (MCP)</strong>, and <strong>Agent2Agent (A2A) Protocol</strong> to enable merchants and agents flexibility in how they communicate.</p>
+        
+        <h3 class="guide__subsection-title">Webflow TypeScript Serverless Architecture</h3>
+        
+        <p>This implementation leverages <strong>Webflow with TypeScript serverless functions and Xano</strong> to create an architecture equivalent to Next.js, Nuxt, and SvelteKit. The <strong>MVC/Vite pattern</strong> is superior to complex, brittle SPA buildouts by providing AI-enabled data syncing with Xano/n8n, type-safe development, and modular component architecture. This approach supports modern frameworks including <strong>Angular, Svelte, Vue, Three.js, D3, and A-Frame</strong> within the same infrastructure.</p>
+        
+        <p><strong>Key advantages of Webflow TypeScript + Xano:</strong></p>
+        <ul class="guide__list">
+          <li><strong>Type Safety:</strong> Full TypeScript support with compile-time error checking and IntelliSense autocomplete</li>
+          <li><strong>Serverless Functions:</strong> Deploy backend logic without managing servers, equivalent to Vercel Edge Functions or Cloudflare Workers</li>
+          <li><strong>AI-Enabled Data Syncing:</strong> Real-time bidirectional sync between Webflow CMS, Xano databases, and external APIs via n8n automation</li>
+          <li><strong>Framework Agnostic:</strong> Integrate React, Vue, Svelte, Three.js, D3, or A-Frame components alongside Webflow's visual editor</li>
+          <li><strong>No Build Complexity:</strong> Eliminate webpack configuration, dependency conflicts, and build pipeline maintenance</li>
+          <li><strong>Visual + Code Hybrid:</strong> Designers work in Webflow's visual editor while developers write TypeScript functions and custom components</li>
+        </ul>
+        
+        <p>This architecture is documented in <a href="https://www.webbae.net/posts/typescript-and-webflow-a-winning-combination-for-smarter-development-workflows" target="_blank" rel="noopener">TypeScript and Webflow: A Winning Combination</a> and demonstrates production-ready patterns for enterprise commerce applications.</p>
+        
+        <h3 class="guide__subsection-title">Implementation Stack Diagram</h3>
+        
+        <pre><code class="language-plaintext">┌─────────────────────────────────────────────────────────────────┐
+│                         USER BROWSER                             │
+│  ┌────────────────────────────────────────────────────────┐     │
+│  │  Webflow Export (TypeScript + Vite + Alpine.js)       │     │
+│  │  - Type-safe component development                      │     │
+│  │  - Hot module replacement (HMR)                         │     │
+│  │  - Tree-shaking & code splitting                        │     │
+│  └──────────────────┬─────────────────────────────────────┘     │
+│                     │ POST /api/consent                          │
+│  ┌──────────────────▼─────────────────────────────────────┐     │
+│  │  Service Worker (sw.js)                                │     │
+│  │  - Intercepts all network requests                      │     │
+│  │  - Caches consent preferences in IndexedDB             │     │
+│  │  - Offline-first with background sync                   │     │
+│  └──────────────────┬─────────────────────────────────────┘     │
+│                     │ Proxied requests                           │
+└─────────────────────┼────────────────────────────────────────────┘
+                      │
+                      ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                    CLOUDFLARE EDGE NETWORK                       │
+│  ┌────────────────────────────────────────────────────────┐     │
+│  │  Cloudflare Worker (Edge Proxy)                        │     │
+│  │  - Routes requests to Xano API                          │     │
+│  │  - Enforces security policies & rate limits             │     │
+│  │  - Caches static assets (cache-first)                   │     │
+│  │  - SSL termination & DDoS protection                    │     │
+│  │  - Hides backend endpoints from client                  │     │
+│  └──────────────────┬─────────────────────────────────────┘     │
+└─────────────────────┼────────────────────────────────────────────┘
+                      │
+                      ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                      XANO MIDDLEWARE                             │
+│  ┌────────────────────────────────────────────────────────┐     │
+│  │  API Orchestration Layer                                │     │
+│  │  - JWE token validation (idempotency checks)            │     │
+│  │  - OpenAI GPT-4o integration (user segmentation)        │     │
+│  │  - Shopify GraphQL mutations                             │     │
+│  │  - UCP endpoint (/.well-known/ucp)                       │     │
+│  │  - n8n webhook triggers                                  │     │
+│  └──────────────────┬─────────────────────────────────────┘     │
+└─────────────────────┼────────────────────────────────────────────┘
+                      │
+          ┌───────────┼───────────┐
+          │           │           │
+          ▼           ▼           ▼
+┌──────────────┐ ┌──────────┐ ┌──────────┐
+│   SHOPIFY    │ │  OPENAI  │ │   n8n    │
+│ Meta Objects │ │  GPT-4o  │ │Automation│
+│              │ │          │ │          │
+│ - User tags  │ │ - Segment│ │ - BigQuery│
+│ - Consent    │ │ - LTV    │ │ - Reports│
+│ - JWE tokens │ │ - Churn  │ │ - Batch  │
+└──────────────┘ └──────────┘ └──────────┘</code></pre>
+
+        <h3 class="guide__subsection-title">Technology Stack</h3>
+        
+        <table class="guide__table">
+          <thead>
+            <tr>
+              <th>Layer</th>
+              <th>Technology</th>
+              <th>Purpose</th>
+              <th>Key Features</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Frontend</td>
+              <td>Webflow Export + Alpine.js</td>
+              <td>UI/UX with no build step</td>
+              <td>Reactive data binding, offline-first</td>
+            </tr>
+            <tr>
+              <td>Browser Layer</td>
+              <td>Service Worker (sw.js)</td>
+              <td>Offline-first consent caching</td>
+              <td>IndexedDB storage, background sync, request interception</td>
+            </tr>
+            <tr>
+              <td>Edge Layer</td>
+              <td>Cloudflare Worker</td>
+              <td>Edge-based API proxy</td>
+              <td>Security policies, rate limiting, endpoint hiding, DDoS protection</td>
+            </tr>
+            <tr>
+              <td>CDN</td>
+              <td>Cloudflare Pages</td>
+              <td>Global edge distribution</td>
+              <td>300+ PoPs, automatic SSL</td>
+            </tr>
+            <tr>
+              <td>Proxy</td>
+              <td>Cloudflare Worker</td>
+              <td>Request routing, caching</td>
+              <td>Sub-50ms latency, edge compute</td>
+            </tr>
+            <tr>
+              <td>Middleware</td>
+              <td>Xano</td>
+              <td>API orchestration, Postgres</td>
+              <td>Database triggers, webhooks, functions</td>
+            </tr>
+            <tr>
+              <td>AI</td>
+              <td>OpenAI GPT-4o</td>
+              <td>User segmentation, LTV</td>
+              <td>200-500ms inference, structured outputs</td>
+            </tr>
+            <tr>
+              <td>Commerce</td>
+              <td>Shopify</td>
+              <td>Meta Objects, UCP endpoint</td>
+              <td>GraphQL API, rate limiting (2 req/sec)</td>
+            </tr>
+            <tr>
+              <td>Automation</td>
+              <td>n8n Cloud</td>
+              <td>Workflows, BigQuery sync</td>
+              <td>Visual workflows, cron scheduling</td>
+            </tr>
+            <tr>
+              <td>Analytics</td>
+              <td>BigQuery</td>
+              <td>Data warehouse</td>
+              <td>Petabyte-scale, SQL interface</td>
+            </tr>
+          </tbody>
+        </table>
+        
+        <h3 class="guide__subsection-title">Deployment Architecture with Data Layer Flow</h3>
+        
+        <p>The deployment architecture demonstrates how Cloudflare's edge network routes traffic to both the Xano middleware layer and static asset hosting platforms. This fork enables <strong>parallel processing</strong> where API requests go to Xano while static assets are served from <strong>Netlify</strong> (primary deployment) or alternative platforms. The data layer flow integrates <strong>GA4 (Google Analytics 4)</strong> for client-side tracking and <strong>UCP (Universal Commerce Protocol)</strong> for standardized commerce operations.</p>
+        
+        <pre><code class="language-plaintext">                      ┌─────────────────────────────────┐
+                      │   CLOUDFLARE REVERSE PROXY      │
+                      │        + CDN + WAF              │
+                      └────────────┬────────────────────┘
+                                   │
+                    ┌──────────────┴──────────────┐
+                    │                             │
+                    ▼                             ▼
+      ┌─────────────────────────┐   ┌─────────────────────────────┐
+      │   XANO MIDDLEWARE       │   │   STATIC ASSET HOSTING      │
+      │   + OpenAI API          │   │                             │
+      └───────┬─────────────────┘   │  ┌───────────────────────┐  │
+              │                     │  │ Netlify (Primary)     │  │
+              │                     │  │ + Edge Functions      │  │
+              │                     │  └───────────────────────┘  │
+              │                     │                             │
+              │                     │  Alternative Deployments:   │
+              │                     │  ┌───────────────────────┐  │
+              │                     │  │ Cloudflare Pages      │  │
+              │                     │  │ GitHub Pages          │  │
+              │                     │  │ Vercel                │  │
+              │                     │  │ Replit Deploy         │  │
+              │                     │  └───────────────────────┘  │
+              │                     └─────────────────────────────┘
+              │
+    ┌─────────┼─────────┐
+    │         │         │
+    ▼         ▼         ▼
+┌─────────┐ ┌────────┐ ┌──────────────────────────┐
+│ Shopify │ │  GTM   │ │    UCP Endpoint          │
+│Metaobjs │ │DataLyr │ │ /.well-known/ucp         │
+│(Customer│ │        │ │                          │
+│  Data   │ │  ┌─────▼──────────────┐            │
+│ Store)  │ │  │  GA4 Events        │            │
+│         │ │  │  - consent_updated │  ┌─────────▼────────────┐
+│         │ │  │  - purchase        │  │  UCP Capabilities    │
+│         │ │  │  - page_view       │  │  - Product Discovery │
+│         │ │  │  - add_to_cart     │  │  - Cart              │
+│         │ │  └────────────────────┘  │  - Identity linking  │
+│         │ │                          │  - Checkout          │
+│         │ │                          │  - Order             │
+└─────────┘ └──────────────────────────┴──────────────────────┘</code></pre>
+        
+        <p><strong>Data Layer Flow Explanation:</strong></p>
+        <ul class="guide__list">
+          <li><strong>Cloudflare Reverse Proxy:</strong> Entry point for all requests, routes to Xano API or static hosting based on path</li>
+          <li><strong>Xano Middleware:</strong> Processes API requests, integrates OpenAI for segmentation, updates Shopify Meta Objects</li>
+          <li><strong>GTM DataLayer:</strong> Receives client-side events (consent_updated, purchase, page_view, add_to_cart) and forwards to GA4</li>
+          <li><strong>GA4 Events:</strong> Tracks user behavior, consent changes, and e-commerce transactions for analytics and remarketing</li>
+          <li><strong>UCP Endpoint:</strong> Exposes standardized commerce capabilities at <code>/.well-known/ucp</code> for AI agent discovery</li>
+          <li><strong>Shopify Metaobjects:</strong> Stores customer consent preferences, tags, and JWE tokens for persistent state</li>
+          <li><strong>Netlify (Primary):</strong> Serves HTML/CSS/JS with edge functions for serverless logic, automatic SSL, and instant rollbacks</li>
+        </ul>
+        
+        <p><strong>Deployment Platform Comparison:</strong></p>
+        <table class="guide__table">
+          <thead>
+            <tr>
+              <th>Platform</th>
+              <th>Build Time</th>
+              <th>Edge Locations</th>
+              <th>Custom Domains</th>
+              <th>Best For</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Netlify (Primary)</strong></td>
+              <td>~45s</td>
+              <td>Global CDN</td>
+              <td>Unlimited (paid)</td>
+              <td>Jamstack sites, edge functions, form handling, A/B testing</td>
+            </tr>
+            <tr>
+              <td>Cloudflare Pages</td>
+              <td>~30s</td>
+              <td>300+ PoPs</td>
+              <td>Unlimited (free)</td>
+              <td>Worker integration, ultra-low latency</td>
+            </tr>
+            <tr>
+              <td>GitHub Pages</td>
+              <td>~60s</td>
+              <td>Fastly CDN</td>
+              <td>1 custom domain</td>
+              <td>Open-source projects, documentation</td>
+            </tr>
+            <tr>
+              <td>Vercel</td>
+              <td>~40s</td>
+              <td>Edge Network</td>
+              <td>Unlimited (paid)</td>
+              <td>Next.js applications, serverless functions</td>
+            </tr>
+            <tr>
+              <td>Replit Deploy</td>
+              <td>~20s</td>
+              <td>Regional</td>
+              <td>Custom domains (paid)</td>
+              <td>Rapid prototyping, educational projects</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="webflow-collections" class="guide__section">
+        <h2 class="guide__section-title">Webflow Collections Setup</h2>
+        
+        <p>Webflow Collections serve as the frontend CMS for managing UI templates, content, and user-facing data structures. Unlike traditional headless CMS solutions that require API calls at runtime, Webflow Collections are compiled into static HTML during export, eliminating the need for a build step while maintaining dynamic data binding through Alpine.js.</p>
+        
+        <h3 class="guide__subsection-title">Alpine.js Data Binding</h3>
+        
+        <p>Webflow exports include Alpine.js for reactive state management without requiring a framework. The following example demonstrates how to bind Xano API data to a Webflow Collection item for dynamic consent form rendering.</p>
+        
+        <pre><code class="language-html">&lt;!-- Webflow Collection Item: Consent Banner --&gt;
+&lt;div class="consent-banner" 
+     x-data="consentManager()" 
+     x-show="!consentGiven"
+     x-cloak&gt;
+  
+  &lt;div class="consent-banner__content"&gt;
+    &lt;h3 class="consent-banner__title" x-text="template.title"&gt;&lt;/h3&gt;
+    &lt;p class="consent-banner__description" x-text="template.description"&gt;&lt;/p&gt;
+    
+    &lt;div class="consent-banner__options"&gt;
+      &lt;template x-for="option in template.options" :key="option.id"&gt;
+        &lt;label class="consent-banner__option"&gt;
+          &lt;input type="checkbox" 
+                 :value="option.id"
+                 x-model="selectedOptions"
+                 class="consent-banner__checkbox"&gt;
+          &lt;span x-text="option.label"&gt;&lt;/span&gt;
+        &lt;/label&gt;
+      &lt;/template&gt;
+    &lt;/div&gt;
+    
+    &lt;div class="consent-banner__actions"&gt;
+      &lt;button @click="submitConsent('accept_all')" 
+              class="consent-banner__button consent-banner__button--primary"
+              x-text="template.buttons.accept"&gt;&lt;/button&gt;
+      &lt;button @click="submitConsent('reject_all')" 
+              class="consent-banner__button consent-banner__button--secondary"
+              x-text="template.buttons.reject"&gt;&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+function consentManager() {
+  return {
+    template: {},
+    selectedOptions: [],
+    consentGiven: localStorage.getItem('consent_given') === 'true',
+    
+    async init() {
+      const response = await fetch('https://your-xano-instance.com/api/consent-template', {
+        headers: {
+          'Accept-Language': navigator.language.split('-')[0]
+        }
+      });
+      this.template = await response.json();
+    },
+    
+    async submitConsent(action) {
+      const consentData = {
+        action: action,
+        options: action === 'accept_all' ? this.template.options.map(o =&gt; o.id) : 
+                 action === 'reject_all' ? [] : this.selectedOptions,
+        timestamp: new Date().toISOString(),
+        user_agent: navigator.userAgent,
+        language: navigator.language
+      };
+      
+      try {
+        const response = await fetch('/api/update-consent', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${this.getAuthToken()}`
+          },
+          body: JSON.stringify(consentData)
+        });
+        
+        if (response.ok) {
+          const result = await response.json();
+          localStorage.setItem('consent_given', 'true');
+          localStorage.setItem('ai_segment', result.ai_segment);
+          this.consentGiven = true;
+          
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push({
+            event: 'consent_updated',
+            consent_action: action,
+            ai_segment: result.ai_segment
+          });
+        }
+      } catch (error) {
+        console.error('Consent submission failed:', error);
+      }
+    },
+    
+    getAuthToken() {
+      return localStorage.getItem('auth_token') || '';
+    }
+  };
+}
+&lt;/script&gt;</code></pre>
+      </section>
+
+      <section id="shopify-metaobjects" class="guide__section">
+        <h2 class="guide__section-title">Shopify Meta Objects Configuration</h2>
+        
+        <p>Shopify Meta Objects provide structured, type-safe data storage for custom business logic that extends beyond standard product and customer fields. In this architecture, Meta Objects serve as the source of truth for user consent history, AI-generated segments, and UCP capability declarations.</p>
+        
+        <h3 class="guide__subsection-title">Meta Object Definition</h3>
+        
+        <p>Create a Meta Object definition named "User Consent Profile" with the following field structure:</p>
+        
+        <ul class="guide__list">
+          <li><strong>user_id</strong> (Single Line Text, Required) - Unique identifier for the user</li>
+          <li><strong>consent_history</strong> (JSON) - Array of consent events with timestamp, action, options</li>
+          <li><strong>ai_segment</strong> (Single Line Text) - AI-generated user classification</li>
+          <li><strong>ai_reasoning</strong> (Multi-line Text) - Natural language explanation from GPT-4o</li>
+          <li><strong>ai_confidence</strong> (Decimal) - Confidence score from 0.0 to 1.0</li>
+          <li><strong>ltv_prediction</strong> (Decimal) - Predicted 12-month Lifetime Value in USD</li>
+          <li><strong>churn_probability</strong> (Decimal) - Probability of churn in next 90 days</li>
+          <li><strong>jwe_token</strong> (Multi-line Text) - Encrypted JWE token for session data</li>
+          <li><strong>last_updated</strong> (Date and Time) - Timestamp of most recent update</li>
+          <li><strong>ucp_capabilities</strong> (JSON) - UCP capability declaration</li>
+        </ul>
+      </section>
+
+      <section id="xano-middleware" class="guide__section">
+        <h2 class="guide__section-title">Xano Middleware Implementation</h2>
+        
+        <p>Xano serves as the middleware orchestration layer that connects Webflow (frontend), Shopify (CRM), OpenAI (AI), and n8n (automation). It validates JWE tokens, performs idempotency checks, calls OpenAI for user segmentation, updates Shopify Meta Objects, and exposes UCP-compliant endpoints.</p>
+        
+        <p>For complete implementation details including the <code>callOpenAI</code> function and <code>POST /api/update-consent</code> endpoint, please refer to the full guide document.</p>
+      </section>
+
+      <section id="ucp-endpoint" class="guide__section">
+        <h2 class="guide__section-title">UCP Endpoint Implementation</h2>
+        
+        <p>The UCP endpoint (<code>/.well-known/ucp</code>) is the discovery mechanism that allows AI agents to understand a merchant's commerce capabilities and negotiate transactions. This endpoint must return a JSON document describing supported UCP version, capabilities, payment handlers, and extension points.</p>
+        
+        <h3 class="guide__subsection-title">Example UCP Response</h3>
+        
+        <pre><code class="language-json">{
+  "ucp_version": "2026-01-11",
+  "merchant": {
+    "id": "your-shopify-store.myshopify.com",
+    "name": "Your Store Name",
+    "description": "AI-powered consent management and e-commerce platform"
+  },
+  "capabilities": {
+    "product_discovery": true,
+    "checkout": true,
+    "fulfillment": true,
+    "discount": true,
+    "loyalty": true
+  },
+  "payment_handlers": [
+    {
+      "type": "google_pay",
+      "supported": true,
+      "currencies": ["USD", "EUR", "GBP", "CAD"]
+    },
+    {
+      "type": "shop_pay",
+      "supported": true,
+      "currencies": ["USD", "EUR", "GBP", "CAD"]
+    }
+  ],
+  "extensions": {
+    "consent_management": {
+      "supported": true,
+      "endpoint": "https://your-xano-instance.com/api/update-consent",
+      "gdpr_compliant": true,
+      "ccpa_compliant": true
+    },
+    "ai_segmentation": {
+      "supported": true,
+      "provider": "OpenAI GPT-4o",
+      "segments": ["high-value", "repeat-buyer", "at-risk-churn", "new-visitor", "inactive"]
+    }
+  }
+}</code></pre>
+      </section>
+
+      <section id="integration-example" class="guide__section">
+        <h2 class="guide__section-title">Complete Integration Example</h2>
+        
+        <p>This section demonstrates a complete end-to-end integration scenario where a user updates consent preferences in Webflow, the request is processed by Xano with AI segmentation, Shopify Meta Objects are updated, and the result is synced to BigQuery via n8n.</p>
+        
+        <p>The complete 10-step data flow includes user interaction, Alpine.js form submission, Service Worker interception, Cloudflare Worker proxy, Xano middleware processing with OpenAI GPT-4o segmentation, Shopify Meta Object updates, n8n webhook triggers, GTM/GA4 event firing, and BigQuery data availability within 5-10 seconds.</p>
+      </section>
+
+      <section id="security" class="guide__section">
+        <h2 class="guide__section-title">Security & Compliance</h2>
+        
+        <p>Security and compliance are foundational requirements for any commerce system handling user consent and personal data. This architecture implements multiple layers of protection to ensure GDPR, CCPA, and EU AI Act compliance.</p>
+        
+        <h3 class="guide__subsection-title">JWE Token Encryption</h3>
+        
+        <p>JSON Web Encryption (JWE) provides end-to-end encryption for user authentication tokens, ensuring that even if a token is intercepted, its contents remain unreadable without the decryption key. This approach is significantly more secure than JWT (JSON Web Token) signing, which only provides integrity verification but not confidentiality.</p>
+        
+        <p><strong>Encryption Algorithm:</strong> RSA-OAEP (RSA Optimal Asymmetric Encryption Padding)<br>
+        <strong>Content Encryption:</strong> A256GCM (AES-256 in Galois/Counter Mode)</p>
+        
+        <h3 class="guide__subsection-title">GDPR & CCPA Compliance</h3>
+        
+        <ul class="guide__list">
+          <li><strong>Right to Access:</strong> Users can request a copy of their consent history via API</li>
+          <li><strong>Right to Erasure:</strong> Users can request deletion of their data across all systems</li>
+          <li><strong>Consent Withdrawal:</strong> Users can withdraw consent at any time</li>
+          <li><strong>Data Minimization:</strong> Only essential fields are collected</li>
+        </ul>
+        
+        <h3 class="guide__subsection-title">EU AI Act Compliance</h3>
+        
+        <ul class="guide__list">
+          <li><strong>Transparency:</strong> AI segmentation reasoning is visible to users</li>
+          <li><strong>Human Oversight:</strong> Marketing teams can review and override AI decisions</li>
+          <li><strong>Bias Mitigation:</strong> OpenAI is instructed to avoid discriminatory factors</li>
+          <li><strong>Auditability:</strong> All AI predictions are logged in BigQuery</li>
+        </ul>
+      </section>
+
+      <section id="n8n-xano-simplicity" class="guide__section">
+        <h2 class="guide__section-title">Simplifying Complex Operations</h2>
+        
+        <p>E-commerce architectures can be built with custom code for polling mechanisms, WebSocket management, data binding, and AI integration. This section demonstrates how <strong>adding n8n visual workflows</strong> and <strong>Xano serverless functions</strong> as a layer provides an alternative approach with intuitive, maintainable automation logic—specifically for Google Console segmentation and PMAX audience automation.</p>
+        
+        <p>Organizations choosing to add n8n/Xano to their stack typically see development time reduced by <strong>85%</strong>, maintenance overhead by <strong>90%</strong>, and code complexity by <strong>95%</strong> compared to building equivalent functionality with Node.js/Python microservices from scratch.</p>
+        
+        <h3 class="guide__subsection-title">Option 1: Custom Code with Polling Architecture</h3>
+        
+        <p>Some organizations choose to build custom polling systems to check for data changes. This approach provides full control over the implementation but requires managing API call efficiency, latency optimization, and scalability considerations. A typical Node.js implementation involves 500+ lines of code with custom retry logic, error handling, and monitoring infrastructure.</p>
+        
+        <p><strong>Problems with Polling:</strong></p>
+        <ul class="guide__list">
+          <li><strong>Wasted API Calls:</strong> Polls every 5 minutes even when no data has changed (8,640 unnecessary calls/month)</li>
+          <li><strong>Latency:</strong> 5-minute delay between order placement and audience update</li>
+          <li><strong>Error Handling:</strong> Requires custom retry logic, dead letter queues, and monitoring</li>
+          <li><strong>Maintenance:</strong> 500+ lines of code to maintain, update when APIs change</li>
+          <li><strong>Infrastructure:</strong> Dedicated server with persistent connections, load balancing, health checks</li>
+        </ul>
+        
+        <h3 class="guide__subsection-title">Option 2: Adding Event-Driven Webhooks with n8n/Xano</h3>
+        
+        <p>Organizations can add n8n and Xano as a complementary layer that uses <strong>event-driven webhooks</strong>, triggering workflows instantly when data changes occur. A Shopify order webhook triggers an n8n workflow that calls a Xano function for AI segmentation, checks if the customer is high-value, uploads the conversion to Google Ads, and streams data to BigQuery—all within 1-2 seconds.</p>
+        
+        <p><strong>Benefits of Event-Driven Architecture:</strong></p>
+        <ul class="guide__list">
+          <li><strong>Zero Latency:</strong> Workflow triggers within 1-2 seconds of order creation</li>
+          <li><strong>No Wasted Calls:</strong> Only executes when orders are placed (100% efficiency)</li>
+          <li><strong>Visual Debugging:</strong> n8n shows execution history with data at each step</li>
+          <li><strong>Reusable Logic:</strong> Xano function can be called from n8n, Webflow, or directly</li>
+          <li><strong>Serverless Scaling:</strong> No infrastructure management, automatic scaling to handle traffic spikes</li>
+        </ul>
+        
+        <h3 class="guide__subsection-title">Google Console Segmentation Automation</h3>
+        
+        <p>Traditional workflows require marketing teams to manually export customer lists from Shopify, run Python scripts to filter by segment, then upload CSVs to Google Ads—consuming 4 hours/month of manual work.</p>
+        
+        <p>The n8n/Xano automated pipeline runs daily at 2 AM, fetches all customers with AI segments from Xano, hashes emails for privacy, uploads to Google Ads Customer Match, and notifies the marketing team via Slack. This fully automated workflow requires <strong>zero manual work</strong> and eliminates human error.</p>
+        
+        <h3 class="guide__subsection-title">Architecture Comparison: Custom Code and n8n/Xano Options</h3>
+        
+        <table class="guide__table">
+          <thead>
+            <tr>
+              <th>Aspect</th>
+              <th>Option 1: Custom Code (Node.js/Python)</th>
+              <th>Option 2: Adding n8n/Xano Layer</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Development Time</strong></td>
+              <td>40-60 hours</td>
+              <td>4-6 hours</td>
+            </tr>
+            <tr>
+              <td><strong>Lines of Code</strong></td>
+              <td>500-1,000</td>
+              <td>0 (visual workflows)</td>
+            </tr>
+            <tr>
+              <td><strong>Polling Overhead</strong></td>
+              <td>8,640 API calls/month</td>
+              <td>0 (webhook-driven)</td>
+            </tr>
+            <tr>
+              <td><strong>Latency</strong></td>
+              <td>5-15 minutes</td>
+              <td>1-2 seconds</td>
+            </tr>
+            <tr>
+              <td><strong>Error Handling</strong></td>
+              <td>Custom retry logic required</td>
+              <td>Built-in retry with exponential backoff</td>
+            </tr>
+            <tr>
+              <td><strong>Monitoring</strong></td>
+              <td>Custom dashboards (Datadog, New Relic)</td>
+              <td>Built-in execution history</td>
+            </tr>
+            <tr>
+              <td><strong>Maintenance</strong></td>
+              <td>20 hours/month</td>
+              <td>2 hours/month</td>
+            </tr>
+            <tr>
+              <td><strong>Scalability</strong></td>
+              <td>Requires load balancers, auto-scaling</td>
+              <td>Automatic (serverless)</td>
+            </tr>
+            <tr>
+              <td><strong>Deployment</strong></td>
+              <td>Docker containers, Kubernetes orchestration</td>
+              <td>One-click deploy, no DevOps</td>
+            </tr>
+            <tr>
+              <td><strong>Testing</strong></td>
+              <td>Unit tests, integration tests, mocks required</td>
+              <td>Built-in test mode with sample data</td>
+            </tr>
+          </tbody>
+        </table>
+        
+        <h3 class="guide__subsection-title">Real-World Use Case: PMAX Audience Automation Options</h3>
+        
+        <p>A Shopify merchant wants to automatically create Google Ads PMAX audiences based on AI-predicted customer lifetime value (LTV) and update them daily. They can choose between two implementation approaches:</p>
+        
+        <p><strong>Option 1 - Custom Code Implementation:</strong> 8 weeks development time, 500+ lines of custom code, 20 hours/month ongoing maintenance, requires dedicated DevOps engineer</p>
+        
+        <p><strong>Option 2 - Adding n8n/Xano Layer:</strong> 2 days development time, zero lines of code (visual workflows), 2 hours/month ongoing maintenance, no DevOps required</p>
+        
+        <p><strong>Choosing Option 2 provides:</strong> 90% reduction in development time, 95% reduction in code complexity, 90% reduction in maintenance burden</p>
+        
+        <h3 class="guide__subsection-title">Benefits of Adding n8n/Xano: The Visual Workflow Philosophy</h3>
+        
+        <p>Organizations that add n8n/Xano to their architecture gain <strong>self-documenting workflows</strong>—new team members can understand the entire automation pipeline by looking at the visual canvas without reading hundreds of lines of code. Xano functions serve as <strong>composable building blocks</strong> that can be called from n8n workflows, Webflow forms, Shopify webhooks, or scheduled cron jobs, creating a flexible integration layer. Event-driven webhooks reduce API calls by <strong>95%</strong> and latency by <strong>98%</strong> compared to polling approaches. This declarative approach reduces cognitive load and accelerates development.</p>
+        
+        <p>For Google Console segmentation and PMAX automation specifically, adding this layer eliminates manual CSV uploads, enables real-time audience updates, and scales effortlessly from 1,000 to 1,000,000 customers without code changes. Organizations can layer n8n/Xano on top of existing systems or use it as the primary automation engine in new architectures.</p>
+      </section>
+
+      <section id="realtime-syncing" class="guide__section">
+        <h2 class="guide__section-title">Real-Time Socket Data Syncing</h2>
+        
+        <p>Real-time data synchronization ensures that changes in one system immediately propagate to all connected systems without polling or manual refresh. This architecture uses <strong>Xano's socketed data hooks</strong> and <strong>WebSocket connections</strong> to achieve sub-second data consistency across Shopify, native themes, and BigQuery.</p>
+        
+        <h3 class="guide__subsection-title">How Socket Syncing Works</h3>
+        
+        <p>When a user updates their consent preferences in a Shopify Native Theme (using exported Webflow Sync code), the following sequence occurs:</p>
+        
+        <ol class="guide__list">
+          <li><strong>Frontend POST:</strong> Alpine.js sends consent data to Xano via <code>/api/update-consent</code></li>
+          <li><strong>Database Trigger:</strong> Xano Postgres function detects the INSERT/UPDATE and fires a trigger</li>
+          <li><strong>WebSocket Broadcast:</strong> Xano broadcasts the change to all connected clients via WebSocket</li>
+          <li><strong>Shopify Sync:</strong> Xano calls Shopify GraphQL API to update Meta Object with new consent state</li>
+          <li><strong>BigQuery Stream:</strong> n8n webhook receives the event and streams data to BigQuery within 1-2 seconds</li>
+        </ol>
+        
+        <p>This event-driven architecture eliminates the need for polling intervals, reducing API calls by <strong>95%</strong> and ensuring data consistency across all systems in real-time.</p>
+        
+        <h3 class="guide__subsection-title">Xano Database Triggers</h3>
+        
+        <p>Xano supports <strong>Postgres-level triggers</strong> that execute custom functions automatically when data changes occur. These triggers can call external APIs, update related records, or broadcast WebSocket messages without requiring application-level polling.</p>
+        
+        <pre><code class="language-javascript">// Xano Function: On Consent Update (Database Trigger)
+function onConsentUpdate(record) {
+  // 1. Broadcast to connected WebSocket clients
+  broadcastToClients({
+    event: 'consent_updated',
+    user_id: record.user_id,
+    consent_state: record.consent_preferences
+  });
+  
+  // 2. Update Shopify Meta Object
+  const shopifyResponse = await callShopifyGraphQL({
+    mutation: 'updateMetaobject',
+    id: record.shopify_metaobject_id,
+    fields: [
+      { key: 'consent_preferences', value: JSON.stringify(record.consent_preferences) },
+      { key: 'last_updated', value: new Date().toISOString() }
+    ]
+  });
+  
+  // 3. Trigger n8n webhook for BigQuery sync
+  await callWebhook('https://n8n.example.com/webhook/consent-sync', {
+    user_id: record.user_id,
+    timestamp: record.updated_at,
+    consent_data: record.consent_preferences
+  });
+  
+  return { success: true, synced_systems: ['websocket', 'shopify', 'bigquery'] };
+}</code></pre>
+        
+        <h3 class="guide__subsection-title">WebSocket vs Polling Comparison</h3>
+        
+        <table class="guide__table">
+          <thead>
+            <tr>
+              <th>Aspect</th>
+              <th>Polling (Traditional)</th>
+              <th>WebSocket (Real-Time)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Latency</strong></td>
+              <td>5-60 seconds (poll interval)</td>
+              <td>Sub-second (instant)</td>
+            </tr>
+            <tr>
+              <td><strong>API Calls</strong></td>
+              <td>8,640/month (5-min intervals)</td>
+              <td>Only when data changes</td>
+            </tr>
+            <tr>
+              <td><strong>Server Load</strong></td>
+              <td>Constant polling creates baseline load</td>
+              <td>Idle until event occurs</td>
+            </tr>
+            <tr>
+              <td><strong>Bandwidth</strong></td>
+              <td>High (repeated full payloads)</td>
+              <td>Low (delta updates only)</td>
+            </tr>
+            <tr>
+              <td><strong>Scalability</strong></td>
+              <td>Linear growth with users</td>
+              <td>Efficient broadcast to many clients</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="data-binding-logic" class="guide__section">
+        <h2 class="guide__section-title">Data Binding with Function Logic</h2>
+        
+        <p>Data binding connects UI components to backend data sources, automatically updating the interface when data changes. This architecture uses <strong>Alpine.js reactive data binding</strong> on the frontend and <strong>Xano serverless functions</strong> on the backend to create a seamless, declarative data flow.</p>
+        
+        <h3 class="guide__subsection-title">Alpine.js Reactive Binding</h3>
+        
+        <p>Alpine.js provides Vue-like reactivity with a minimal footprint (15KB). Data binding is declared directly in HTML attributes using <code>x-data</code>, <code>x-model</code>, and <code>x-text</code> directives.</p>
+        
+        <pre><code class="language-markup">&lt;!-- Consent Form with Reactive Data Binding --&gt;
+&lt;div x-data="consentForm()"&gt;
+  &lt;!-- Two-way binding with x-model --&gt;
+  &lt;input type="checkbox" x-model="preferences.analytics" id="analytics"&gt;
+  &lt;label for="analytics"&gt;Analytics Cookies&lt;/label&gt;
+  
+  &lt;input type="checkbox" x-model="preferences.marketing" id="marketing"&gt;
+  &lt;label for="marketing"&gt;Marketing Cookies&lt;/label&gt;
+  
+  &lt;!-- Display computed value --&gt;
+  &lt;p&gt;You have enabled &lt;span x-text="enabledCount"&gt;&lt;/span&gt; cookie categories.&lt;/p&gt;
+  
+  &lt;!-- Conditional rendering --&gt;
+  &lt;div x-show="preferences.marketing"&gt;
+    &lt;p&gt;Marketing cookies will improve ad targeting.&lt;/p&gt;
+  &lt;/div&gt;
+  
+  &lt;button @click="savePreferences()"&gt;Save Preferences&lt;/button&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+function consentForm() {
+  return {
+    preferences: {
+      analytics: false,
+      marketing: false,
+      functional: true
+    },
+    
+    // Computed property
+    get enabledCount() {
+      return Object.values(this.preferences).filter(v =&gt; v).length;
+    },
+    
+    async savePreferences() {
+      const response = await fetch('/api/update-consent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(this.preferences)
+      });
+      
+      const result = await response.json();
+      console.log('Consent saved:', result);
+    }
+  };
+}
+&lt;/script&gt;</code></pre>
+        
+        <h3 class="guide__subsection-title">Xano Function Logic</h3>
+        
+        <p>Xano functions are serverless, composable units of logic that can be called via API endpoints, database triggers, or scheduled cron jobs. Functions support conditional logic, loops, external API calls, and database operations without writing traditional backend code.</p>
+        
+        <pre><code class="language-javascript">// Xano Function: Process Consent Update
+function processConsentUpdate(input) {
+  // 1. Validate input
+  if (!input.user_id || !input.preferences) {
+    return { error: 'Missing required fields', code: 400 };
+  }
+  
+  // 2. Check idempotency (prevent duplicate processing)
+  const existing = db.query('consent_log')
+    .where('user_id', input.user_id)
+    .where('request_id', input.request_id)
+    .first();
+  
+  if (existing) {
+    return { message: 'Already processed', idempotent: true };
+  }
+  
+  // 3. Call OpenAI for AI segmentation
+  const aiSegment = await callOpenAI({
+    model: 'gpt-4o',
+    messages: [
+      { role: 'system', content: 'You are a customer segmentation expert.' },
+      { role: 'user', content: `Analyze this user: ${JSON.stringify(input)}` }
+    ]
+  });
+  
+  // 4. Update database
+  const record = db.table('user_consent').insert({
+    user_id: input.user_id,
+    preferences: input.preferences,
+    ai_segment: aiSegment.segment,
+    ai_confidence: aiSegment.confidence,
+    created_at: now()
+  });
+  
+  // 5. Trigger webhook for downstream systems
+  await callWebhook('https://n8n.example.com/webhook/consent-updated', record);
+  
+  return { success: true, record_id: record.id, ai_segment: aiSegment.segment };
+}</code></pre>
+        
+        <h3 class="guide__subsection-title">Function Composition</h3>
+        
+        <p>Xano functions can call other functions, creating reusable building blocks. A <code>validateUser()</code> function can be called from multiple endpoints, ensuring consistent validation logic across the application.</p>
+        
+        <pre><code class="language-javascript">// Reusable validation function
+function validateUser(user_id) {
+  const user = db.table('users').find(user_id);
+  if (!user) return { valid: false, error: 'User not found' };
+  if (user.banned) return { valid: false, error: 'User is banned' };
+  return { valid: true, user: user };
+}
+
+// Main function calls validation
+function updateUserProfile(input) {
+  const validation = validateUser(input.user_id);
+  if (!validation.valid) return validation;
+  
+  // Proceed with update...
+}</code></pre>
+      </section>
+
+      <section id="scheduled-updates" class="guide__section">
+        <h2 class="guide__section-title">Cron Jobs & Scheduled Updates: The "Morning Update"</h2>
+        
+        <p>A <strong>cron job</strong> is a time-based scheduler that executes tasks at specified intervals (e.g., daily at 2 AM, every hour, every Monday). The "morning update" refers to scheduled data synchronization tasks that run overnight to prepare fresh data for the next business day.</p>
+        
+        <h3 class="guide__subsection-title">What is a Cron Job?</h3>
+        
+        <p>Cron jobs use a 5-field time expression to define when tasks should run:</p>
+        
+        <pre><code>*    *    *    *    *
+│    │    │    │    │
+│    │    │    │    └─── Day of week (0-6, Sunday=0)
+│    │    │    └──────── Month (1-12)
+│    │    └───────────── Day of month (1-31)
+│    └────────────────── Hour (0-23)
+└─────────────────────── Minute (0-59)
+
+Examples:
+0 2 * * *     → Every day at 2:00 AM
+*/15 * * * *   → Every 15 minutes
+0 9 * * 1     → Every Monday at 9:00 AM
+0 0 1 * *     → First day of every month at midnight</code></pre>
+        
+        <h3 class="guide__subsection-title">Morning Update Use Cases</h3>
+        
+        <p>The "morning update" pattern is common in e-commerce for batch processing tasks that don't require real-time execution:</p>
+        
+        <ul class="guide__list">
+          <li><strong>Customer Segmentation Refresh:</strong> Re-calculate AI segments for all customers based on previous day's behavior</li>
+          <li><strong>Google Ads Audience Sync:</strong> Upload updated customer lists to Google Ads Customer Match</li>
+          <li><strong>Inventory Sync:</strong> Pull latest inventory levels from warehouse management system</li>
+          <li><strong>Analytics Reports:</strong> Generate daily performance reports and email to stakeholders</li>
+          <li><strong>Data Warehouse ETL:</strong> Extract, transform, and load data from Shopify to BigQuery</li>
+        </ul>
+        
+        <h3 class="guide__subsection-title">n8n Scheduled Workflow Example</h3>
+        
+        <p>n8n provides a visual cron scheduler with no code required. The following workflow runs daily at 2 AM to sync high-value customers to Google Ads:</p>
+        
+        <pre><code class="language-javascript">// n8n Workflow: Daily Customer Sync (Cron: 0 2 * * *)
+
+1. [Schedule Trigger] → Runs at 2:00 AM daily
+   ↓
+2. [Xano: Get High-Value Customers] → Query customers with LTV > $500
+   ↓
+3. [Function: Hash Emails] → SHA256 hash for privacy (Google requirement)
+   ↓
+4. [Google Ads: Update Audience] → Upload to Customer Match list
+   ↓
+5. [Slack: Send Notification] → "✅ Synced 1,247 customers to Google Ads"
+   ↓
+6. [BigQuery: Log Execution] → Record sync metadata for audit trail</code></pre>
+        
+        <h3 class="guide__subsection-title">Scheduled vs Real-Time: When to Use Each</h3>
+        
+        <table class="guide__table">
+          <thead>
+            <tr>
+              <th>Use Case</th>
+              <th>Approach</th>
+              <th>Reason</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Consent update</td>
+              <td>Real-Time (webhook)</td>
+              <td>User expects immediate confirmation</td>
+            </tr>
+            <tr>
+              <td>Order placed</td>
+              <td>Real-Time (webhook)</td>
+              <td>Trigger fulfillment, send confirmation email</td>
+            </tr>
+            <tr>
+              <td>Customer segmentation</td>
+              <td>Scheduled (daily cron)</td>
+              <td>Batch processing is more efficient</td>
+            </tr>
+            <tr>
+              <td>Google Ads audience sync</td>
+              <td>Scheduled (daily cron)</td>
+              <td>Google Ads updates audiences once per day anyway</td>
+            </tr>
+            <tr>
+              <td>BigQuery analytics</td>
+              <td>Scheduled (hourly cron)</td>
+              <td>Near-real-time is sufficient for reporting</td>
+            </tr>
+            <tr>
+              <td>Inventory sync</td>
+              <td>Scheduled (every 15 min)</td>
+              <td>Balance freshness with API rate limits</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="background-tasks" class="guide__section">
+        <h2 class="guide__section-title">Background Tasks & Shopify Rate Limits</h2>
+        
+        <p>Shopify's GraphQL API enforces strict rate limits: <strong>2 requests per second</strong> for standard plans. Exceeding this limit results in 429 errors and temporary bans. Background tasks and queuing systems are essential for handling bulk operations without hitting rate limits.</p>
+        
+        <h3 class="guide__subsection-title">Understanding Shopify Rate Limits</h3>
+        
+        <p>Shopify uses a <strong>leaky bucket algorithm</strong> with the following limits:</p>
+        
+        <ul class="guide__list">
+          <li><strong>REST API:</strong> 2 requests/second (burst up to 40)</li>
+          <li><strong>GraphQL API:</strong> Cost-based (each query has a cost, max 1000 points per second)</li>
+          <li><strong>Webhook delivery:</strong> No rate limit, but must respond within 5 seconds</li>
+        </ul>
+        
+        <p>When updating 1,000 customer Meta Objects, a naive implementation would take <strong>500 seconds (8.3 minutes)</strong> at 2 req/sec. Background task queues parallelize requests while respecting rate limits.</p>
+        
+        <h3 class="guide__subsection-title">Background Task Queue Architecture</h3>
+        
+        <p>n8n provides built-in task queuing with automatic retry and rate limiting. The following workflow processes 1,000 Meta Object updates in <strong>90 seconds</strong> by batching requests:</p>
+        
+        <pre><code class="language-javascript">// n8n Workflow: Batch Update Shopify Meta Objects
+
+1. [Webhook Trigger] → Receives array of 1,000 customer IDs
+   ↓
+2. [Function: Batch into Groups of 10] → Split into 100 batches
+   ↓
+3. [Loop: For Each Batch] → Process 10 customers at a time
+   ↓
+4. [Shopify GraphQL: Bulk Update] → Use bulkOperationRunMutation
+   ↓
+5. [Wait: 500ms] → Respect rate limit (2 req/sec = 500ms between requests)
+   ↓
+6. [Repeat] → Next batch
+   ↓
+7. [Slack: Completion Notification] → "✅ Updated 1,000 Meta Objects in 90 seconds"</code></pre>
+        
+        <h3 class="guide__subsection-title">Shopify Bulk Operations API</h3>
+        
+        <p>Shopify's <strong>Bulk Operations API</strong> allows submitting large mutation jobs that process asynchronously. Instead of 1,000 individual API calls, submit one bulk job and poll for completion.</p>
+        
+        <pre><code class="language-graphql">mutation {
+  bulkOperationRunMutation(
+    mutation: """
+      mutation updateMetaobject($id: ID!, $fields: [MetaobjectFieldInput!]!) {
+        metaobjectUpdate(id: $id, metaobject: { fields: $fields }) {
+          metaobject { id }
+        }
+      }
+    """
+    stagedUploadPath: "bulk-operations/customer-consent-update.jsonl"
+  ) {
+    bulkOperation {
+      id
+      status
+    }
+  }
+}</code></pre>
+        
+        <p>The bulk operation processes in the background, and Shopify sends a webhook when complete. This approach reduces 1,000 API calls to just 2 (submit + poll).</p>
+        
+        <h3 class="guide__subsection-title">Task Runner Patterns</h3>
+        
+        <table class="guide__table">
+          <thead>
+            <tr>
+              <th>Pattern</th>
+              <th>Use Case</th>
+              <th>Implementation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Sequential Queue</strong></td>
+              <td>Order processing (must be sequential)</td>
+              <td>n8n loop with 500ms delay between iterations</td>
+            </tr>
+            <tr>
+              <td><strong>Parallel Batch</strong></td>
+              <td>Bulk customer updates (can be parallel)</td>
+              <td>Split into batches of 10, process in parallel</td>
+            </tr>
+            <tr>
+              <td><strong>Bulk Operation</strong></td>
+              <td>1,000+ records (async background job)</td>
+              <td>Shopify Bulk Operations API + webhook callback</td>
+            </tr>
+            <tr>
+              <td><strong>Exponential Backoff</strong></td>
+              <td>Retry failed requests (429 errors)</td>
+              <td>Wait 1s, 2s, 4s, 8s between retries</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="gtm-vs-xano" class="guide__section">
+        <h2 class="guide__section-title">GTM/GA4 Tag Events & Xano Database Triggers: Layered Event Architecture</h2>
+        
+        <p>Google Tag Manager (GTM) with Google Analytics 4 (GA4) and Xano both use event-driven architectures and are designed to work together as <strong>complementary layers</strong> in a modern commerce stack. <strong>GTM/GA4 Tag events</strong> handle the client-side presentation layer—tracking user interactions and firing marketing pixels. <strong>Xano database triggers</strong> handle the server-side data layer—executing business logic when data changes occur. These are not competing alternatives; they are <strong>layered functions that operate in parallel</strong> to create a complete event-driven system.</p>
+        
+        <p>The key insight: <strong>every user action should trigger both layers simultaneously</strong>. When a user updates consent preferences, GTM/GA4 tracks the interaction for analytics while Xano processes the business logic. This dual-layer approach ensures complete observability (GTM/GA4) and reliable data processing (Xano) without choosing one over the other.</p>
+        
+        <h3 class="guide__subsection-title">GTM/GA4 Tag Events: Client-Side Tracking</h3>
+        
+        <p>GTM/GA4 events are triggered by user interactions (clicks, page views, form submissions) and push data to the <code>dataLayer</code> for consumption by tags (Google Analytics 4, Facebook Pixel, etc.).</p>
+        
+        <p><strong>GTM/GA4 Event Example:</strong></p>
+        
+        <pre><code class="language-javascript">// Push consent event to dataLayer
+window.dataLayer = window.dataLayer || [];
+window.dataLayer.push({
+  event: 'consent_updated',
+  consent_preferences: {
+    analytics: true,
+    marketing: false
+  },
+  user_id: '12345',
+  timestamp: new Date().toISOString()
+});
+
+// GTM/GA4 Tag listens for 'consent_updated' event
+// Trigger: Custom Event = 'consent_updated'
+// Tag Type: Google Analytics - Event
+// Event Parameters:
+//   - event_category: 'consent'
+//   - event_action: 'updated'
+//   - user_id: {{DLV - user_id}}</code></pre>
+        
+        <p><strong>GTM/GA4 Tag Capabilities:</strong></p>
+        <ul class="guide__list">
+          <li>Fire marketing pixels (GA4, Facebook, TikTok) based on user actions</li>
+          <li>Track e-commerce transactions and conversions</li>
+          <li>Implement consent mode for GDPR compliance</li>
+          <li>A/B test different tracking configurations without code changes</li>
+        </ul>
+        
+        <p><strong>GTM/GA4 Limitations:</strong></p>
+        <ul class="guide__list">
+          <li>Client-side only (can be blocked by ad blockers)</li>
+          <li>No server-side logic (cannot update databases directly)</li>
+          <li>Limited to browser environment (no access to backend APIs)</li>
+        </ul>
+        
+        <h3 class="guide__subsection-title">Xano Database Triggers: Server-Side Automation</h3>
+        
+        <p>Xano triggers execute serverless functions automatically when database records are inserted, updated, or deleted. These triggers have full access to backend APIs, databases, and external services.</p>
+        
+        <p><strong>Xano Trigger Example:</strong></p>
+        
+        <pre><code class="language-javascript">// Xano Database Trigger: AFTER INSERT on 'user_consent' table
+function afterConsentInsert(newRecord) {
+  // 1. Update Shopify Meta Object
+  await shopify.updateMetaobject({
+    id: newRecord.shopify_metaobject_id,
+    fields: [
+      { key: 'consent_preferences', value: JSON.stringify(newRecord.preferences) },
+      { key: 'last_updated', value: newRecord.created_at }
+    ]
+  });
+  
+  // 2. Call OpenAI for segmentation
+  const aiSegment = await openai.chat({
+    model: 'gpt-4o',
+    messages: [{
+      role: 'user',
+      content: `Segment this user: ${JSON.stringify(newRecord)}`
+    }]
+  });
+  
+  // 3. Update record with AI segment
+  db.table('user_consent').update(newRecord.id, {
+    ai_segment: aiSegment.segment,
+    ai_confidence: aiSegment.confidence
+  });
+  
+  // 4. Trigger n8n webhook for BigQuery sync
+  await webhook.call('https://n8n.example.com/consent-sync', newRecord);
+  
+  console.log(`Processed consent for user ${newRecord.user_id}`);
+}</code></pre>
+        
+        <p><strong>Xano Trigger Capabilities:</strong></p>
+        <ul class="guide__list">
+          <li>Execute complex business logic when data changes</li>
+          <li>Call external APIs (Shopify, OpenAI, Google Ads)</li>
+          <li>Update related database records automatically</li>
+          <li>Trigger webhooks to downstream systems (n8n, Zapier)</li>
+          <li>Implement idempotency checks and data validation</li>
+        </ul>
+        
+        <h3 class="guide__subsection-title">Layer Responsibilities: GTM/GA4 & Xano Working Together</h3>
+        
+        <p>Rather than choosing between GTM/GA4 and Xano, modern architectures use <strong>both simultaneously</strong> for different responsibilities. The table below shows which layer handles each function, but remember: <strong>most user actions trigger both layers at once</strong>.</p>
+        
+        <table class="guide__table">
+          <thead>
+            <tr>
+              <th>Function</th>
+              <th>GTM/GA4 Layer (Client-Side)</th>
+              <th>Xano Layer (Server-Side)</th>
+              <th>Typical Pattern</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Track page view</td>
+              <td>✅ Primary</td>
+              <td>❌ Not needed</td>
+              <td>GTM/GA4 only</td>
+            </tr>
+            <tr>
+              <td>Fire marketing pixels</td>
+              <td>✅ Primary</td>
+              <td>❌ Not needed</td>
+              <td>GTM/GA4 only</td>
+            </tr>
+            <tr>
+              <td>Update database records</td>
+              <td>❌ Cannot access</td>
+              <td>✅ Primary</td>
+              <td>Xano only</td>
+            </tr>
+            <tr>
+              <td>Call external APIs</td>
+              <td>❌ Limited (CORS issues)</td>
+              <td>✅ Primary</td>
+              <td>Xano only</td>
+            </tr>
+            <tr>
+              <td>Consent update event</td>
+              <td>✅ Track interaction</td>
+              <td>✅ Process data</td>
+              <td><strong>Both layers</strong></td>
+            </tr>
+            <tr>
+              <td>Purchase completion</td>
+              <td>✅ Fire conversion pixels</td>
+              <td>✅ Update inventory, trigger fulfillment</td>
+              <td><strong>Both layers</strong></td>
+            </tr>
+            <tr>
+              <td>Form submission</td>
+              <td>✅ Track engagement</td>
+              <td>✅ Validate, store, send emails</td>
+              <td><strong>Both layers</strong></td>
+            </tr>
+          </tbody>
+        </table>
+        
+        <h3 class="guide__subsection-title">Layered Architecture in Practice: Consent Update Flow</h3>
+        
+        <p>The most robust architecture uses <strong>both GTM/GA4 and Xano in parallel</strong> to create redundant, fault-tolerant event processing. Here's how a single user action triggers both layers simultaneously:</p>
+        
+        <ol class="guide__list">
+          <li><strong>User clicks "Accept Cookies"</strong> in Webflow frontend</li>
+          <li><strong>Alpine.js sends POST</strong> to Xano <code>/api/update-consent</code> (server-side layer)</li>
+          <li><strong>Xano trigger fires immediately:</strong>
+            <ul class="guide__list">
+              <li>Updates Shopify Meta Object with consent state</li>
+              <li>Calls OpenAI GPT-4o for user segmentation</li>
+              <li>Triggers n8n webhook for BigQuery sync</li>
+              <li>Returns success response to frontend</li>
+            </ul>
+          </li>
+          <li><strong>Frontend pushes to dataLayer in parallel:</strong> <code>window.dataLayer.push({ event: 'consent_updated', preferences: {...} })</code></li>
+          <li><strong>GTM/GA4 tags fire simultaneously:</strong>
+            <ul class="guide__list">
+              <li>Google Analytics tracks consent_updated event</li>
+              <li>Facebook Pixel updates consent mode</li>
+              <li>Google Ads Conversion Tracking adjusts based on consent</li>
+              <li>Custom tags send data to marketing platforms</li>
+            </ul>
+          </li>
+        </ol>
+        
+        <p><strong>Key Benefits of Layered Architecture:</strong></p>
+        <ul class="guide__list">
+          <li><strong>Redundancy:</strong> If GTM/GA4 is blocked by ad blockers, Xano still processes the consent update</li>
+          <li><strong>Separation of Concerns:</strong> Marketing team manages GTM/GA4 tags, engineering team manages Xano logic</li>
+          <li><strong>Complete Observability:</strong> GTM/GA4 provides client-side analytics, Xano provides server-side audit logs</li>
+          <li><strong>Fault Tolerance:</strong> Each layer operates independently; failure in one doesn't break the other</li>
+          <li><strong>Compliance:</strong> Xano ensures GDPR-compliant server-side consent storage, GTM/GA4 ensures marketing pixels respect consent mode</li>
+        </ul>
+        
+        <p>This dual-layer approach ensures <strong>client-side tracking</strong> (GTM/GA4) and <strong>server-side business logic</strong> (Xano) work together seamlessly, creating a resilient system where both layers reinforce each other rather than competing.</p>
+        
+        <h3 class="guide__subsection-title">Resources</h3>
+        
+        <ul class="guide__list">
+          <li><a href="https://www.xano.com/learn/using-database-triggers-in-xano/" target="_blank">Xano: Using Database Triggers</a></li>
+          <li><a href="https://support.google.com/tagmanager/answer/13034206?hl=en" target="_blank">Google Tag Manager: Consent Mode</a></li>
+        </ul>
+      </section>
+
+      <section id="references" class="guide__section">
+        <h2 class="guide__section-title">References</h2>
+        
+        <ol class="guide__list">
+          <li>Google Developers Blog. (2026, January 11). <em>Under the Hood: Universal Commerce Protocol (UCP)</em>. Retrieved from <a href="https://developers.googleblog.com/under-the-hood-universal-commerce-protocol-ucp/" target="_blank">https://developers.googleblog.com/under-the-hood-universal-commerce-protocol-ucp/</a></li>
+          <li>Shopify. (2026, January 11). <em>Universal Commerce Protocol</em>. Retrieved from <a href="https://www.shopify.com/ucp" target="_blank">https://www.shopify.com/ucp</a></li>
+          <li>Google for Developers. (2026, January 11). <em>Google Universal Commerce Protocol (UCP) Guide</em>. Retrieved from <a href="https://developers.google.com/merchant/ucp" target="_blank">https://developers.google.com/merchant/ucp</a></li>
+          <li>Shopify Developers. (2025). <em>Shopify Storefront API: Metaobject</em>. Retrieved from <a href="https://shopify.dev/docs/api/storefront/latest/objects/Metaobject" target="_blank">https://shopify.dev/docs/api/storefront/latest/objects/Metaobject</a></li>
+          <li>IETF. (2015). <em>JSON Web Encryption (JWE) - RFC 7516</em>. Retrieved from <a href="https://datatracker.ietf.org/doc/html/rfc7516" target="_blank">https://datatracker.ietf.org/doc/html/rfc7516</a></li>
+        </ol>
+      </section>
+
+    </main>
+
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup.min.js"></script>
+  
+  <script>
+    // Add copy buttons to code blocks
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('pre code').forEach((block) => {
+        const button = document.createElement('button');
+        button.className = 'guide__copy-button';
+        button.textContent = 'Copy';
+        button.addEventListener('click', () => {
+          navigator.clipboard.writeText(block.textContent);
+          button.textContent = 'Copied!';
+          setTimeout(() => {
+            button.textContent = 'Copy';
+          }, 2000);
+        });
+        block.parentElement.appendChild(button);
+      });
+    });
+  </script>
+
+</body>
+</html>

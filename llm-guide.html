@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LLM Integration Guide - Static Component/Dynamic Data</title>
+  <meta name="description" content="Guide to integrating OpenAI GPT-4o with Xano middleware for real-time AI enrichment">
+  <link rel="stylesheet" href="/css/main.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="container">
+      <div class="header-content">
+        <a href="/" class="header-logo">
+          <div class="header-logo-icon">SC</div>
+          <span>Static Component/Dynamic Data</span>
+        </a>
+        <nav class="header-nav">
+          <a href="/">Home</a>
+          <a href="/architecture.html">Architecture</a>
+          <a href="/llm-guide.html" class="active">LLM Guide</a>
+          <a href="/prd.html">PRD</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Page Header -->
+  <section class="section-sm" style="background-color: var(--color-secondary); color: #ffffff;">
+    <div class="container-narrow">
+      <h1 class="mb-sm">LLM Integration Guide</h1>
+      <p class="text-muted" style="color: #a3a3a3; font-size: 1.25rem;">
+        Real-time AI enrichment with OpenAI GPT-4o through Xano middleware for customer segmentation and personalization
+      </p>
+    </div>
+  </section>
+
+  <!-- Overview -->
+  <section class="section">
+    <div class="container-narrow">
+      <h2 class="mb-md">Overview</h2>
+      <p>This architecture uses <strong>Xano's native OpenAI integration</strong> to enrich customer data in real-time. When a user updates consent preferences or completes a purchase, Xano calls GPT-4o to generate AI-powered segments, lifetime value predictions, and personalized recommendations—all within 200-500ms.</p>
+      
+      <div class="card mt-lg">
+        <h3 class="card-title">Why Xano + OpenAI?</h3>
+        <div class="card-content">
+          <ul>
+            <li><strong>Native Integration:</strong> No custom API code needed, Xano handles authentication and rate limiting</li>
+            <li><strong>Sub-500ms Latency:</strong> GPT-4o inference completes before user sees response</li>
+            <li><strong>Structured Outputs:</strong> JSON schema enforcement ensures consistent data format</li>
+            <li><strong>Cost Efficiency:</strong> Only fires on meaningful events (consent updates, purchases), not page views</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Implementation Steps -->
+  <section class="section" style="background-color: var(--color-accent);">
+    <div class="container">
+      <h2 class="mb-lg text-center">Implementation Steps</h2>
+      
+      <div class="flow-diagram">
+        <div class="flow-step">
+          <div class="flow-step-number">1</div>
+          <div class="flow-step-content">
+            <h4>Configure Xano OpenAI Integration</h4>
+            <p>In Xano dashboard, add OpenAI API key and select GPT-4o model with structured output mode</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">2</div>
+          <div class="flow-step-content">
+            <h4>Define JSON Schema</h4>
+            <p>Create output schema for customer segments: high_value_buyer, price_sensitive, frequent_browser, etc.</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">3</div>
+          <div class="flow-step-content">
+            <h4>Create Xano Function</h4>
+            <p>Build serverless function that accepts customer data and returns AI-enriched segment classifications</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">4</div>
+          <div class="flow-step-content">
+            <h4>Add Database Trigger</h4>
+            <p>Set up Postgres trigger on consent_updates table to automatically call AI function on INSERT/UPDATE</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">5</div>
+          <div class="flow-step-content">
+            <h4>Store AI Segments</h4>
+            <p>Write enriched data to Shopify Meta Objects via GraphQL for persistent storage and UCP compliance</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-number">6</div>
+          <div class="flow-step-content">
+            <h4>Trigger n8n Workflow</h4>
+            <p>Fire webhook to n8n for background tasks: BigQuery sync, email campaigns, Google Ads audience updates</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Prompt Engineering -->
+  <section class="section">
+    <div class="container-narrow">
+      <h2 class="mb-md">Prompt Engineering for Customer Segmentation</h2>
+      
+      <div class="card mb-lg">
+        <h3 class="card-title">System Prompt Example</h3>
+        <pre><code>You are a customer segmentation AI for an e-commerce platform.
+
+Given customer data (order history, consent preferences, browsing behavior),
+classify the customer into ONE primary segment and up to 3 secondary segments.
+
+Available segments:
+- high_value_buyer: LTV > $500, frequent purchases
+- price_sensitive: high coupon usage, cart abandonment
+- frequent_browser: many sessions, low conversion
+- new_customer: first purchase within 30 days
+- loyal_customer: 5+ purchases, high retention
+- at_risk: no purchase in 90 days, declining engagement
+
+Return JSON with:
+{
+  "primary_segment": "string",
+  "secondary_segments": ["string"],
+  "confidence_score": 0.0-1.0,
+  "ltv_prediction": number,
+  "recommended_actions": ["string"]
+}</code></pre>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">User Prompt Template</h3>
+        <pre><code>Customer ID: {{customer_id}}
+Total Orders: {{order_count}}
+Total Spend: ${{total_spend}}
+Last Purchase: {{days_since_last_purchase}} days ago
+Avg Order Value: ${{avg_order_value}}
+Consent Given: {{marketing_consent ? "Yes" : "No"}}
+Browsing Sessions (30d): {{session_count}}
+Cart Abandonment Rate: {{abandonment_rate}}%
+
+Classify this customer and provide actionable recommendations.</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- Response Handling -->
+  <section class="section" style="background-color: var(--color-accent);">
+    <div class="container-narrow">
+      <h2 class="mb-md">Handling AI Responses</h2>
+      
+      <p>Xano receives structured JSON from GPT-4o and processes it through the following pipeline:</p>
+      
+      <div class="table-wrapper mt-lg">
+        <table>
+          <thead>
+            <tr>
+              <th>Step</th>
+              <th>Action</th>
+              <th>Duration</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1. Validation</td>
+              <td>Verify JSON schema matches expected format</td>
+              <td>~5ms</td>
+            </tr>
+            <tr>
+              <td>2. Confidence Check</td>
+              <td>If confidence_score < 0.7, flag for manual review</td>
+              <td>~2ms</td>
+            </tr>
+            <tr>
+              <td>3. Shopify Update</td>
+              <td>Write segments to Meta Object via GraphQL</td>
+              <td>~100ms</td>
+            </tr>
+            <tr>
+              <td>4. Webhook Trigger</td>
+              <td>Fire n8n webhook with enriched customer data</td>
+              <td>~50ms</td>
+            </tr>
+            <tr>
+              <td>5. Response Return</td>
+              <td>Send success confirmation to frontend</td>
+              <td>~10ms</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="mt-lg"><strong>Total Processing Time:</strong> 200-500ms (including GPT-4o inference)</p>
+    </div>
+  </section>
+
+  <!-- Cost Analysis -->
+  <section class="section">
+    <div class="container-narrow">
+      <h2 class="mb-md">Performance & Optimization</h2>
+      
+      <div class="grid grid-2">
+        <div class="card">
+          <h4 class="card-title">When to Use AI Enrichment</h4>
+          <div class="card-content">
+            <p><strong>✅ Good Use Cases:</strong></p>
+            <ul>
+              <li>Consent preference updates</li>
+              <li>Purchase completion</li>
+              <li>Account creation</li>
+              <li>High-value actions (>$100 cart)</li>
+            </ul>
+            <p class="mt-md"><strong>❌ Avoid For:</strong></p>
+            <ul>
+              <li>Every page view</li>
+              <li>Low-value browsing</li>
+              <li>Anonymous users</li>
+              <li>Bot traffic</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4 class="card-title">Caching Strategy</h4>
+          <div class="card-content">
+            <p>Cache AI segments for 24 hours to reduce API calls:</p>
+            <ul>
+              <li><strong>Redis Cache:</strong> Store segment in Xano memory</li>
+              <li><strong>Shopify Meta Object:</strong> Persistent storage</li>
+              <li><strong>Refresh Trigger:</strong> Only on significant events</li>
+            </ul>
+            <p class="mt-md">This reduces GPT-4o calls by 90% while maintaining accuracy.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Integration with GTM/GA4 -->
+  <section class="section" style="background-color: var(--color-accent);">
+    <div class="container-narrow">
+      <h2 class="mb-md">Integration with GTM/GA4</h2>
+      
+      <p>After Xano enriches customer data with AI segments, push the results to GTM DataLayer for analytics tracking:</p>
+      
+      <div class="card mt-lg">
+        <h3 class="card-title">Frontend DataLayer Push</h3>
+        <pre><code>// After successful Xano API response
+window.dataLayer = window.dataLayer || [];
+window.dataLayer.push({
+  'event': 'ai_segment_updated',
+  'customer_id': response.customer_id,
+  'primary_segment': response.primary_segment,
+  'ltv_prediction': response.ltv_prediction,
+  'confidence_score': response.confidence_score
+});
+
+// GA4 will automatically track this event
+// Use it for:
+// - Custom audiences in Google Ads
+// - Personalized remarketing campaigns
+// - Looker Studio dashboards</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2026 Static Component/Dynamic Data Design Architecture. Built with vanilla HTML/CSS/JS.</p>
+    </div>
+  </footer>
+</body>
+</html>
